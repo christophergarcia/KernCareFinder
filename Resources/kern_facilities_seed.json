@@ -1,0 +1,255 @@
+[
+  {
+    "id": "shell-crisis",
+    "name": "Mary K. Shell Crisis Stabilization",
+    "serviceTypes": [
+      "crisis"
+    ],
+    "address": "2151 College Avenue",
+    "city": "Bakersfield",
+    "zipCode": "93305",
+    "latitude": 35.3868,
+    "longitude": -118.9701,
+    "phone": "1-800-991-5272",
+    "hours": "24/7",
+    "acceptsWalkIns": true,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. County crisis/access line shown; ask for this facility.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "shell-access",
+    "name": "Mary K. Shell Access & Assessment",
+    "serviceTypes": [
+      "outpatient"
+    ],
+    "address": "2151 College Avenue",
+    "city": "Bakersfield",
+    "zipCode": "93305",
+    "latitude": 35.3868,
+    "longitude": -118.9701,
+    "phone": "661-868-8080",
+    "hours": "Mon\u2013Fri 8:00 AM \u2013 5:00 PM",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "bbhh",
+    "name": "Bakersfield Behavioral Healthcare Hospital",
+    "serviceTypes": [
+      "inpatient",
+      "substanceUse",
+      "youth"
+    ],
+    "address": "5201 White Lane",
+    "city": "Bakersfield",
+    "zipCode": "93309",
+    "latitude": 35.3173,
+    "longitude": -119.0603,
+    "phone": "1-877-755-4907",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "delano",
+    "name": "Clinica Sierra Vista Delano Behavioral Health / SUD",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse"
+    ],
+    "address": "355 Dover Parkway",
+    "city": "Delano",
+    "zipCode": "93215",
+    "latitude": 35.758,
+    "longitude": -119.2335,
+    "phone": "661-725-2788",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "ridgecrest",
+    "name": "Clarvida Ridgecrest",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse",
+      "youth"
+    ],
+    "address": "1400 N. Norma Street, Suites 127\u2013133",
+    "city": "Ridgecrest",
+    "zipCode": "93555",
+    "latitude": 35.6424,
+    "longitude": -117.6815,
+    "phone": "760-499-7406",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "tehachapi",
+    "name": "Clarvida Tehachapi",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse",
+      "youth"
+    ],
+    "address": "432 S. Mill Street",
+    "city": "Tehachapi",
+    "zipCode": "93561",
+    "latitude": 35.1269,
+    "longitude": -118.4488,
+    "phone": "661-822-4639",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "isabella",
+    "name": "Clarvida Lake Isabella",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse",
+      "youth"
+    ],
+    "address": "2731 Nugget Avenue",
+    "city": "Lake Isabella",
+    "zipCode": "93240",
+    "latitude": 35.6114,
+    "longitude": -118.4731,
+    "phone": "760-379-3412",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "taft",
+    "name": "Clarvida Taft",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse"
+    ],
+    "address": "1021 4th Street, Suite B",
+    "city": "Taft",
+    "zipCode": "93268",
+    "latitude": 35.1458,
+    "longitude": -119.4599,
+    "phone": "661-765-7025",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "mojave",
+    "name": "Clarvida Mojave",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse",
+      "youth"
+    ],
+    "address": "16940 Highway 14, Suites C\u2013J",
+    "city": "Mojave",
+    "zipCode": "93501",
+    "latitude": 35.0575,
+    "longitude": -118.173,
+    "phone": "661-824-5020",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "wasco",
+    "name": "Clarvida Wasco Adult / SUD",
+    "serviceTypes": [
+      "outpatient",
+      "substanceUse"
+    ],
+    "address": "930 F Street",
+    "city": "Wasco",
+    "zipCode": "93280",
+    "latitude": 35.5985,
+    "longitude": -119.3337,
+    "phone": "661-674-3377",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "central",
+    "name": "Clarvida Bakersfield Central",
+    "serviceTypes": [
+      "outpatient"
+    ],
+    "address": "2821 H Street",
+    "city": "Bakersfield",
+    "zipCode": "93301",
+    "latitude": 35.3856,
+    "longitude": -119.0214,
+    "phone": "661-546-6365",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "northeast",
+    "name": "Clarvida Northeast Bakersfield",
+    "serviceTypes": [
+      "outpatient"
+    ],
+    "address": "3715 Columbus Street",
+    "city": "Bakersfield",
+    "zipCode": "93306",
+    "latitude": 35.3982,
+    "longitude": -118.9545,
+    "phone": "661-584-2289",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "wasco-youth",
+    "name": "Clarvida Wasco Children",
+    "serviceTypes": [
+      "outpatient",
+      "youth"
+    ],
+    "address": "820 6th Street",
+    "city": "Wasco",
+    "zipCode": "93280",
+    "latitude": 35.5943,
+    "longitude": -119.337,
+    "phone": "661-758-4029",
+    "hours": "Call to confirm hours",
+    "acceptsWalkIns": false,
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  },
+  {
+    "id": "lincoln",
+    "name": "Bakersfield Recovery Services \u2014 Lincoln Street",
+    "serviceTypes": [
+      "residential",
+      "substanceUse"
+    ],
+    "address": "708 Lincoln Street",
+    "city": "Bakersfield",
+    "zipCode": "93305",
+    "latitude": 35.3836,
+    "longitude": -118.9967,
+    "phone": "661-325-1817",
+    "hours": "Call to confirm intake hours",
+    "acceptsWalkIns": false,
+    "notes": "Perinatal residential substance use treatment. Provider intake number shown. Call to confirm eligibility and admission; walk-ins are unconfirmed. Coordinates are approximate.",
+    "lastUpdated": "2026-12-06T00:00:00Z"
+  }
+]
