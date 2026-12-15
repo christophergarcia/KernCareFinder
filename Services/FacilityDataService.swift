@@ -29,12 +29,24 @@ enum DirectoryError: LocalizedError {
         guard let url = bundle.url(forResource: "kern_facilities_seed", withExtension: "json") else { throw DirectoryError.missingSeed }
         return try decode(Data(contentsOf: url))
     }
-    static func seedIfEmpty(context: ModelContext) throws {
-        guard try context.fetchCount(FetchDescriptor<Facility>()) == 0 else { return }
-        let records = try loadSeed()
+    static func seedIfEmpty(context: ModelContext, records provided: [FacilityRecord]? = nil) throws {
+        let records = try provided ?? loadSeed()
+        let existing = try context.fetch(FetchDescriptor<Facility>())
+        let byID = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        var changed = false
         do {
-            for record in records { context.insert(Facility(record: record)) }
-            try context.save()
+            for record in records {
+                if let facility = byID[record.id] {
+                    if record.lastUpdated > facility.lastUpdated {
+                        facility.update(from: record)
+                        changed = true
+                    }
+                } else {
+                    context.insert(Facility(record: record))
+                    changed = true
+                }
+            }
+            if changed { try context.save() }
         } catch { context.rollback(); throw error }
     }
     private struct Envelope: Decodable {

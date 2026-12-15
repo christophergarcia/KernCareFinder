@@ -22,7 +22,7 @@ import Observation
             guard let self else { return }
             status = self.manager.authorizationStatus
             if authorized { self.manager.requestLocation() }
-            else {
+            else if status != .notDetermined {
                 location = nil
                 message = "Location unavailable. Results are sorted by city."
             }

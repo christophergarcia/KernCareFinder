@@ -19,13 +19,14 @@ Replace the test destination with an installed simulator. If command-line tools 
 
 - `App/`: persistent SwiftData container and synchronous, transactional first-launch seeding. Startup failures preserve access to Crisis Help.
 - `Models/`: facility records, validation, category/search filtering, deterministic sorting and straight-line distances.
-- `Services/`: JSON seeding, opt-in location and configurable paginated refresh.
+- `Services/`: JSON seeding, optional location (requested on launch) and configurable paginated refresh.
 - `Views/`: map/list switch, service chips, details, crisis calls and directory status.
 - `Resources/`: 14 bundled facility/program records and privacy manifest.
-- `Tests/`: XCTest decoding, rural coverage, filtering, distance, idempotency and failed-refresh checks.
+- `Tests/`: XCTest decoding, rural coverage, Kern County polygon checks, address/ZIP and NANP phone/`tel:` URL validation, Crisis Help hotline checks, Apple Maps directions URL checks, filtering, distance, seed upgrade/idempotency and failed-refresh checks.
 - `Scripts/VerifyCore.swift`: native macOS smoke harness for the actual model and data service.
+- `Scripts/VerifyAddresses.swift`: Apple MapKit (`MKLocalSearch`) verification script that validates all bundled addresses resolve to the matching street number, city, ZIP, and within 50 m of their stored coordinates.
 
-Details/search work without internet immediately. Apple map tiles are not bundled or guaranteed offline. Calls require phone service; Apple Maps directions can require connectivity. Location permission is requested only from the location button; denied or unavailable location falls back to city/name ordering. Location stays in memory; search terms are never persisted. The store contains public facility data only. UserDefaults stores only sync metadata.
+Details/search work without internet immediately. Apple map tiles are not bundled or guaranteed offline. Calls require phone service; Apple Maps directions can require connectivity. Location permission is requested on launch (and can be refreshed from the location button); denied or unavailable location falls back to city/name ordering. Location stays in memory; search terms are never persisted. The store contains public facility data only. UserDefaults stores only sync metadata.
 
 ## Refresh integration
 
@@ -42,7 +43,7 @@ Public pages checked December 6, 2026:
 - [Bakersfield Behavioral](https://www.bakersfieldbehavioral.com/): hospital contact and services.
 - [Bakersfield Recovery Services](https://bakersfieldrecoveryservices.com/) and [KernBHRS directory](https://www.kernbhrs.org/home/showpublisheddocument/15813/639135862372100000): Lincoln Street residential program and address; phone routes to provider intake.
 
-Coordinates are approximate, manually placed pins, not verified building entrances. Unknown hours and walk-in policies are explicitly marked for confirmation; `acceptsWalkIns == false` means unconfirmed, not a verified refusal. Coordinate tests check a county bounding box, not a legal county polygon. Verify entrances, current services and licensing before public release. `lastUpdated` reflects this seed review, not provider attestation.
+Coordinates are geocoded against Apple MapKit for the listed street addresses and verified within 50 m by `Scripts/VerifyAddresses.swift`, though suite and parking entrances can still vary in multi-unit buildings. Unknown hours and walk-in policies are explicitly marked for confirmation; `acceptsWalkIns == false` means unconfirmed, not a verified refusal. Verify current services, entrances, and licensing before public release. `lastUpdated` reflects this seed review, not provider attestation.
 
 ## Verification in this environment
 

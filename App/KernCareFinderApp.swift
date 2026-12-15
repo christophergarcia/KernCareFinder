@@ -30,7 +30,7 @@ private struct StartupFailureView: View {
         NavigationStack {
             VStack(spacing: 24) {
                 ContentUnavailableView("Directory unavailable", systemImage: "externaldrive.badge.exclamationmark", description: Text(message))
-                Button("Crisis Help") { crisis = true }.buttonStyle(.borderedProminent).tint(.red)
+                Button("Crisis Help") { crisis = true }.buttonStyle(.borderedProminent).tint(KernTheme.greenFill)
             }.padding().sheet(isPresented: $crisis) { CrisisHelpSheet() }
         }
     }

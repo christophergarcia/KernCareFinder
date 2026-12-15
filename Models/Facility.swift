@@ -13,6 +13,54 @@ enum ServiceType: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+enum PhoneNumber {
+    static let emergencyShortCodes: Set<String> = ["911", "988"]
+
+    static func digits(from raw: String) -> String {
+        raw.filter(\.isNumber)
+    }
+
+    static func isValid(_ raw: String, allowShortCodes: Bool = false) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              trimmed.allSatisfy({ $0.isNumber || " -().".contains($0) })
+        else { return false }
+
+        let d = digits(from: trimmed)
+        if allowShortCodes, emergencyShortCodes.contains(d) { return true }
+
+        let tenDigits: String
+        if d.count == 10 {
+            tenDigits = d
+        } else if d.count == 11, d.first == "1" {
+            tenDigits = String(d.dropFirst())
+        } else {
+            return false
+        }
+
+        let chars = Array(tenDigits)
+        guard let npaFirst = chars[0].wholeNumberValue, npaFirst >= 2,
+              let nxxFirst = chars[3].wholeNumberValue, nxxFirst >= 2,
+              !(chars[1] == "1" && chars[2] == "1"),
+              !(chars[4] == "1" && chars[5] == "1")
+        else { return false }
+
+        if String(chars[3...5]) == "555",
+           let line = Int(String(chars[6...9])), (100...199).contains(line) {
+            return false
+        }
+        return true
+    }
+
+    static func dialURL(for raw: String, allowShortCodes: Bool = false) -> URL? {
+        guard isValid(raw, allowShortCodes: allowShortCodes) else { return nil }
+        var components = URLComponents()
+        components.scheme = "tel"
+        components.path = digits(from: raw)
+        return components.url
+    }
+}
+
 struct FacilityRecord: Codable {
     let id: String
     let name: String
@@ -29,7 +77,15 @@ struct FacilityRecord: Codable {
     let lastUpdated: Date
 
     func validate() throws {
-        guard !id.isEmpty, !name.isEmpty, !address.isEmpty,
+        let trimmedAddress = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedCity = city.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedZip = zipCode.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              !trimmedAddress.isEmpty,
+              !trimmedCity.isEmpty,
+              trimmedZip.count == 5, trimmedZip.allSatisfy(\.isNumber),
+              PhoneNumber.isValid(phone),
               (34.8...35.81).contains(latitude), (-119.95 ... -117.63).contains(longitude),
               !serviceTypes.isEmpty, serviceTypes.allSatisfy({ ServiceType(rawValue: $0) != nil })
         else { throw DirectoryError.invalidData }
@@ -65,6 +121,17 @@ struct FacilityRecord: Codable {
         acceptsWalkIns = record.acceptsWalkIns; notes = record.notes; lastUpdated = record.lastUpdated
     }
     var coordinate: CLLocationCoordinate2D { .init(latitude: latitude, longitude: longitude) }
+    var fullAddress: String { "\(address), \(city), CA \(zipCode)" }
+    var callURL: URL? { PhoneNumber.dialURL(for: phone) }
+    var directionsURL: URL? {
+        var components = URLComponents(string: "https://maps.apple.com/")
+        components?.queryItems = [
+            URLQueryItem(name: "saddr", value: "Current Location"),
+            URLQueryItem(name: "daddr", value: fullAddress),
+            URLQueryItem(name: "dirflg", value: "d")
+        ]
+        return components?.url
+    }
     func miles(from location: CLLocation) -> Double {
         location.distance(from: CLLocation(latitude: latitude, longitude: longitude)) / 1609.344
     }

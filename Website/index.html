@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kern Care Finder — Free Offline Behavioral Health Directory for Kern County</title>
+  <meta name="description" content="Kern Care Finder is a free, offline-first iPhone and iPad directory of behavioral health, crisis, inpatient, residential, outpatient, and substance use care across Kern County." />
+  <link rel="canonical" href="https://cmgarcia.com/kerncarefinder" />
+  <link rel="icon" type="image/png" href="/kerncarefinder/assets/icon-256.png" />
+  <link rel="apple-touch-icon" href="/kerncarefinder/assets/icon-512.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cmgarcia.com/kerncarefinder" />
+  <meta property="og:title" content="Kern Care Finder — Kern County Behavioral Health &amp; Crisis Care Directory" />
+  <meta property="og:description" content="Find local behavioral health, crisis, and substance use services across Kern County—offline-first, free, and private." />
+  <meta property="og:image" content="https://cmgarcia.com/kerncarefinder/assets/icon-512.png" />
+  <meta name="theme-color" content="#104E68" />
+  <style>
+    :root {
+      --canvas: #F3F6F7;
+      --surface: #FFFFFF;
+      --surface-alt: #EAF0F2;
+      --ink: #0B2530;
+      --muted: #4C636D;
+      --border: #D5E0E5;
+      --accent: #104E68;
+      --accent-bright: #729933;
+      --accent-deep: #093547;
+      --highlight: #A6CF4F;
+      --crisis: #B63A32;
+      --crisis-bg: rgba(182, 58, 50, 0.08);
+      --crisis-border: rgba(182, 58, 50, 0.25);
+      --shadow-sm: 0 2px 10px rgba(9, 53, 71, 0.06);
+      --shadow-md: 0 14px 36px rgba(9, 53, 71, 0.11);
+      --shadow-phone: 0 28px 65px rgba(9, 36, 48, 0.24), 0 6px 18px rgba(9, 36, 48, 0.12);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 11px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0B1418;
+        --surface: #132128;
+        --surface-alt: #182931;
+        --ink: #EBF4F7;
+        --muted: #9CB4BF;
+        --border: #253A44;
+        --accent: #62B4D4;
+        --accent-bright: #9EC658;
+        --accent-deep: #092B3A;
+        --highlight: #B8E070;
+        --crisis: #FF8E85;
+        --crisis-bg: rgba(255, 142, 133, 0.10);
+        --crisis-border: rgba(255, 142, 133, 0.28);
+        --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+        --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36);
+        --shadow-phone: 0 32px 72px rgba(0, 0, 0, 0.56), 0 8px 20px rgba(0, 0, 0, 0.36);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    body { margin: 0; font-family: var(--sans); background: var(--canvas); color: var(--ink); line-height: 1.58; overflow-x: hidden; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+      background: color-mix(in srgb, var(--canvas) 84%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 700; font-size: 1.02rem; letter-spacing: -0.015em; }
+    .brand:hover { text-decoration: none; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 8px; display: block; box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+    .brand-tag {
+      font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--accent-bright); background: color-mix(in srgb, var(--accent-bright) 14%, transparent);
+      padding: 3px 8px; border-radius: 999px; margin-left: 2px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; font-weight: 500; }
+    .nav-links a { color: var(--muted); transition: color 0.16s ease; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-back { font-family: var(--mono); font-size: 0.78rem; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink) !important; }
+    .nav-back:hover { border-color: var(--accent); }
+
+    /* Eyebrows & Sections */
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--accent-bright); }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--highlight); box-shadow: 0 0 0 4px rgba(166, 207, 79, 0.28); display: inline-block; }
+    .section { padding: 84px 0; }
+    .section-alt { background: var(--surface-alt); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .section-header { max-width: 720px; margin-bottom: 42px; }
+    .section-header h2 { margin: 10px 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.45rem); line-height: 1.14; letter-spacing: -0.025em; }
+    .section-header p { margin: 0; font-size: 1.05rem; color: var(--muted); }
+
+    /* Hero */
+    .hero { position: relative; padding: 64px 0 76px; overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; inset: -120px -80px auto auto; width: 680px; height: 680px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 78, 104, 0.16) 0%, rgba(166, 207, 79, 0.08) 40%, transparent 70%);
+      pointer-events: none; z-index: 0;
+    }
+    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(290px, 0.85fr); gap: 48px; align-items: center; }
+    .hero-badge-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .hero-app-icon { width: 68px; height: 68px; border-radius: 16px; box-shadow: 0 10px 24px rgba(9, 53, 71, 0.24); flex-shrink: 0; }
+    .hero h1 { margin: 0 0 18px; font-size: clamp(2.25rem, 4.6vw, 3.45rem); line-height: 1.06; letter-spacing: -0.032em; }
+    .hero-lead { margin: 0 0 28px; font-size: 1.12rem; color: var(--muted); max-width: 560px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font-weight: 600; font-size: 0.96rem; transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease; cursor: pointer; border: 1px solid transparent; }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: #608028; color: #FFFFFF; box-shadow: 0 8px 20px rgba(96, 128, 40, 0.28); }
+    .btn-primary:hover { background: #526F21; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border); box-shadow: var(--shadow-sm); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 9px; }
+    .stat-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.82rem; font-weight: 500; color: var(--ink); box-shadow: var(--shadow-sm); }
+    .stat-pill strong { color: var(--accent-bright); font-family: var(--mono); font-size: 0.78rem; }
+
+    /* Phone Frame */
+    .phone-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .iphone-frame {
+      position: relative; width: 318px; max-width: 100%; padding: 11px; border-radius: 50px;
+      background: linear-gradient(145deg, #27343a 0%, #11181b 55%, #1d292f 100%);
+      box-shadow: var(--shadow-phone), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+    }
+    .iphone-screen { position: relative; border-radius: 40px; overflow: hidden; background: #0B1418; aspect-ratio: 750 / 1630; }
+    .iphone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.22s ease; }
+    .theme-toggle { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px; gap: 4px; box-shadow: var(--shadow-sm); }
+    .theme-toggle button { appearance: none; border: 0; background: transparent; color: var(--muted); font-family: var(--sans); font-size: 0.82rem; font-weight: 600; padding: 6px 14px; border-radius: 999px; cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
+    .theme-toggle button[aria-pressed="true"] { background: #104E68; color: #FFFFFF; }
+
+    /* Highlight Banner Strip */
+    .banner-strip {
+      background: linear-gradient(135deg, #093547 0%, #104E68 62%, #0C3F54 100%);
+      color: #EBF4F7; border-radius: var(--radius-lg); padding: 28px 32px; margin-top: 12px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px;
+      position: relative; overflow: hidden; border: 1px solid rgba(166, 207, 79, 0.26); box-shadow: var(--shadow-md);
+    }
+    .banner-metric-label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--highlight); margin-bottom: 6px; }
+    .banner-metric-value { font-size: 1.38rem; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; margin-bottom: 4px; }
+    .banner-metric-desc { font-size: 0.86rem; color: rgba(235, 244, 247, 0.80); margin: 0; }
+
+    /* Interactive App Tour */
+    .tour-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr); gap: 44px; align-items: center; }
+    .tour-steps { display: flex; flex-direction: column; gap: 12px; }
+    .tour-step { text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; cursor: pointer; transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease; font-family: var(--sans); color: var(--ink); }
+    .tour-step:hover { border-color: color-mix(in srgb, var(--accent-bright) 55%, var(--border)); transform: translateY(-1px); }
+    .tour-step[aria-selected="true"] { border-color: var(--accent-bright); background: color-mix(in srgb, var(--accent-bright) 9%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-bright) 28%, transparent), var(--shadow-md); }
+    .tour-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .tour-step-num { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-bright); }
+    .tour-step-tag { font-family: var(--mono); font-size: 0.7rem; padding: 3px 8px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); }
+    .tour-step[aria-selected="true"] .tour-step-tag { background: color-mix(in srgb, var(--accent-bright) 18%, transparent); color: var(--accent-bright); }
+    .tour-step h3 { margin: 0 0 6px; font-size: 1.08rem; letter-spacing: -0.015em; }
+    .tour-step p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .tour-caption-card { width: 100%; max-width: 390px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px 18px; box-shadow: var(--shadow-sm); }
+    .tour-caption-card .eyebrow { font-size: 0.68rem; margin-bottom: 4px; }
+    .tour-caption-card p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+    /* Grids & Cards */
+    .cards-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .cards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+    .card h3 { margin: 0; font-size: 1.06rem; letter-spacing: -0.015em; }
+    .card p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .chip { font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); }
+    .card-meta { margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); font-family: var(--mono); font-size: 0.75rem; color: var(--accent-bright); }
+
+    .craft-icon { width: 38px; height: 38px; border-radius: 11px; background: color-mix(in srgb, var(--accent-bright) 14%, transparent); color: var(--accent-bright); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+
+    /* Crisis Callout */
+    .crisis-panel { margin-top: 26px; background: var(--crisis-bg); border: 1px solid var(--crisis-border); border-radius: var(--radius-md); padding: 24px 26px; }
+    .crisis-panel .eyebrow { color: var(--crisis); }
+    .crisis-panel h3 { margin: 8px 0 10px; font-size: 1.2rem; }
+    .hotline-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+    .hotline-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 15px 16px; }
+    .hotline-box h4 { margin: 0 0 4px; font-size: 0.95rem; }
+    .hotline-num { font-family: var(--mono); font-size: 1.05rem; font-weight: 700; color: var(--accent-bright); display: inline-block; margin-bottom: 6px; }
+    .hotline-box p { margin: 0; font-size: 0.85rem; color: var(--muted); }
+
+    .disclaimer { margin-top: 28px; padding: 16px 20px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface); font-size: 0.86rem; color: var(--muted); }
+    footer { border-top: 1px solid var(--border); padding: 34px 0 46px; font-size: 0.88rem; color: var(--muted); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+
+    @media (max-width: 960px) {
+      .hero-grid, .tour-layout { grid-template-columns: 1fr; gap: 36px; }
+      .hero { padding: 44px 0 56px; }
+      .banner-strip, .cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards-3, .hotline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .topbar .brand { white-space: nowrap; }
+      .brand-tag, .nav-links a:not(.nav-back) { display: none; }
+      .section { padding: 60px 0; }
+      .banner-strip, .cards-3, .cards-2, .cards-4, .hotline-grid { grid-template-columns: 1fr; }
+      .iphone-frame { width: 286px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/kerncarefinder">
+        <img class="brand-icon" src="/kerncarefinder/assets/icon-256.png" alt="Kern Care Finder app icon" width="34" height="34" />
+        <span>Kern Care Finder</span>
+        <span class="brand-tag">Kern County</span>
+      </a>
+      <nav class="nav-links" aria-label="Page sections">
+        <a href="#tour">App Tour</a>
+        <a href="#services">Care Categories</a>
+        <a href="#crisis">Crisis Access</a>
+        <a href="#sources">Provenance</a>
+        <a class="nav-back" href="/">cmgarcia.com</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badge-row">
+              <img class="hero-app-icon" src="/kerncarefinder/assets/icon-256.png" alt="Kern Care Finder icon" width="68" height="68" />
+              <div>
+                <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> Free · Offline Directory · iOS &amp; iPadOS</div>
+                <div style="font-size: 0.9rem; color: var(--muted); margin-top: 3px;">Kern County Behavioral Health &amp; Substance Use Services</div>
+              </div>
+            </div>
+
+            <h1>Find local care fast—even without signal.</h1>
+            <p class="hero-lead">
+              Kern Care Finder is a free, offline-first directory of behavioral health, crisis stabilization, outpatient, residential, and substance use care across Kern County. Filter by service type, compare straight-line distance, open Apple Maps directions, or call 24/7 crisis support in one tap—with zero accounts or tracking.
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="#tour">Explore the App Tour</a>
+              <a class="btn btn-secondary" href="#crisis">24/7 Crisis Lines</a>
+            </div>
+
+            <div class="pill-list">
+              <span class="stat-pill"><strong>Free</strong> No Ads or Accounts</span>
+              <span class="stat-pill"><strong>14</strong> Verified Local Facilities</span>
+              <span class="stat-pill"><strong>6</strong> Service Categories</span>
+              <span class="stat-pill"><strong>100%</strong> Offline Search &amp; Details</span>
+            </div>
+          </div>
+
+          <div class="phone-stage">
+            <div class="iphone-frame" aria-label="Kern Care Finder iPhone preview">
+              <div class="iphone-screen">
+                <img id="hero-shot" src="/kerncarefinder/assets/map_light.png" alt="Kern Care Finder map view showing Kern County boundary and behavioral health care markers" />
+              </div>
+            </div>
+            <div class="theme-toggle" role="group" aria-label="Preview appearance">
+              <button type="button" id="hero-light-btn" aria-pressed="true">Light Mode</button>
+              <button type="button" id="hero-dark-btn" aria-pressed="false">Dark Mode</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="banner-strip" aria-label="Key directory highlights">
+          <div>
+            <div class="banner-metric-label">Countywide Reach</div>
+            <div class="banner-metric-value">Urban &amp; Rural</div>
+            <p class="banner-metric-desc">Covers Bakersfield plus Delano, Wasco, Taft, Lake Isabella, Mojave, and Ridgecrest.</p>
+          </div>
+          <div>
+            <div class="banner-metric-label">Always Reachable</div>
+            <div class="banner-metric-value">One-Tap Crisis</div>
+            <p class="banner-metric-desc">Direct access to 988, KernBHRS 24/7 Crisis Line, and 911 from the toolbar—even on errors.</p>
+          </div>
+          <div>
+            <div class="banner-metric-label">Verified Pins</div>
+            <div class="banner-metric-value">&le; 50m Geocoded</div>
+            <p class="banner-metric-desc">Every street address and coordinate is verified against Apple MapKit for accurate routing.</p>
+          </div>
+          <div>
+            <div class="banner-metric-label">Strict Privacy</div>
+            <div class="banner-metric-value">In-Memory Only</div>
+            <p class="banner-metric-desc">Optional location sorts by distance in RAM only—never saved. Search queries are never logged.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tour" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">App Tour · Real iOS Screens</div>
+          <h2>From countywide map to a direct phone call in seconds.</h2>
+          <p>Step through how Kern Care Finder keeps essential care information calm, honest, and immediately actionable.</p>
+        </div>
+
+        <div class="tour-layout">
+          <div class="tour-steps" role="tablist" aria-label="Kern Care Finder screens">
+            <button type="button" class="tour-step" role="tab" aria-selected="true"
+              data-src="/kerncarefinder/assets/map_light.png"
+              data-alt="Kern Care Finder map view showing Kern County boundary and care facility markers"
+              data-eyebrow="Screen 01 · Countywide Map"
+              data-caption="Displays every matching facility inside the Kern County boundary polygon with distinct crisis and service markers, instant category chips, and a quick Map/List toggle.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">01 · Interactive Map</span>
+                <span class="tour-step-tag">Kern County boundary</span>
+              </div>
+              <h3>See care across urban and rural Kern</h3>
+              <p>Filter pins by Crisis, Inpatient, Residential, Outpatient, Substance Use, or Youth—or search by name, city, or ZIP code.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/kerncarefinder/assets/list_light.png"
+              data-alt="Kern Care Finder offline directory list sorted by straight-line distance"
+              data-eyebrow="Screen 02 · Offline List &amp; Distance Sorting"
+              data-caption="Works completely offline with all 14 bundled facilities. When optional location access is granted, results automatically sort by approximate straight-line distance—or fall back cleanly to city and name.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">02 · Offline Directory</span>
+                <span class="tour-step-tag">Distance-sorted</span>
+              </div>
+              <h3>Browse offline with instant distance context</h3>
+              <p>Every row displays city, ZIP, color-coded service badges, and straight-line distance without ever persisting your location.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/kerncarefinder/assets/detail_light.png"
+              data-alt="Kern Care Finder Facility details sheet for Bakersfield Behavioral Healthcare Hospital"
+              data-eyebrow="Screen 03 · Honest Facility Details"
+              data-caption="Tap any pin or row to view full street address, offered service types, direct phone dialing, Apple Maps directions, and transparent notes whenever hours or walk-in policies should be confirmed first.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">03 · Facility Details</span>
+                <span class="tour-step-tag">Call &amp; Directions</span>
+              </div>
+              <h3>Clear contacts without guesswork</h3>
+              <p>One tap dials the provider intake line or launches Apple Maps directions; unconfirmed hours and walk-in policies are labeled honestly so you know to call ahead.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/kerncarefinder/assets/crisis_light.png"
+              data-alt="Kern Care Finder Crisis Help sheet with 988, KernBHRS 24/7 Crisis Line, and 911"
+              data-eyebrow="Screen 04 · Always-Available Crisis Help"
+              data-caption="Accessible from the top-right green phone button at any time—even if offline or if local storage fails—with one-tap calling or number copy for 988, KernBHRS 24/7 Crisis &amp; Access, and 911.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">04 · Crisis Help</span>
+                <span class="tour-step-tag">24/7 Hotlines</span>
+              </div>
+              <h3>Immediate lifelines in one tap</h3>
+              <p>Puts 988 Suicide &amp; Crisis Lifeline, the KernBHRS 24/7 Crisis &amp; Access Line, and 911 front and center—with instant copy fallback on devices without calling.</p>
+            </button>
+          </div>
+
+          <div class="phone-stage">
+            <div class="iphone-frame">
+              <div class="iphone-screen">
+                <img id="tour-shot" src="/kerncarefinder/assets/map_light.png" alt="Kern Care Finder map view showing Kern County boundary and care facility markers" />
+              </div>
+            </div>
+            <div class="tour-caption-card" aria-live="polite">
+              <div class="eyebrow" id="tour-caption-eyebrow">Screen 01 · Countywide Map</div>
+              <p id="tour-caption-text">Displays every matching facility inside the Kern County boundary polygon with distinct crisis and service markers, instant category chips, and a quick Map/List toggle.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Care Categories</div>
+          <h2>Filter by the exact type of support you need.</h2>
+          <p>Tap any category chip at the top of the screen to focus both the map and directory list simultaneously.</p>
+        </div>
+
+        <div class="cards-3">
+          <article class="card">
+            <div class="card-top"><h3>Crisis Stabilization</h3><span class="chip">Urgent</span></div>
+            <p>Immediate behavioral health stabilization and assessment sites highlighted with distinct red markers on the map.</p>
+            <div class="card-meta">Includes Mary K. Shell Crisis Stabilization</div>
+          </article>
+          <article class="card">
+            <div class="card-top"><h3>Inpatient Care</h3><span class="chip">Hospital</span></div>
+            <p>Acute psychiatric hospitalization and structured inpatient programs serving adults and youth across Kern County.</p>
+            <div class="card-meta">Direct intake phone &amp; Apple Maps routing</div>
+          </article>
+          <article class="card">
+            <div class="card-top"><h3>Residential Recovery</h3><span class="chip">Live-In</span></div>
+            <p>Structured residential treatment and recovery programs for individuals needing 24-hour supportive environments.</p>
+            <div class="card-meta">Verified addresses &amp; intake numbers</div>
+          </article>
+          <article class="card">
+            <div class="card-top"><h3>Outpatient Clinics</h3><span class="chip">Ongoing</span></div>
+            <p>Community counseling, assessment, and ongoing outpatient clinics spanning Bakersfield and rural Kern towns.</p>
+            <div class="card-meta">Delano · Wasco · Taft · Mojave · Ridgecrest</div>
+          </article>
+          <article class="card">
+            <div class="card-top"><h3>Substance Use</h3><span class="chip">SUD / BHSA</span></div>
+            <p>Integrated substance use disorder assessment, recovery clinics, and co-occurring behavioral health services.</p>
+            <div class="card-meta">Combined mental health &amp; SUD access</div>
+          </article>
+          <article class="card">
+            <div class="card-top"><h3>Youth &amp; Family</h3><span class="chip">Youth</span></div>
+            <p>Behavioral health and recovery clinics offering dedicated programs for children, adolescents, and families.</p>
+            <div class="card-meta">Filterable in one tap from the top bar</div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="crisis" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Built Native &amp; Private</div>
+          <h2>Engineered to work when reliability matters most.</h2>
+          <p>Zero third-party packages, zero analytics, and a fail-safe startup design that preserves crisis hotline access under every condition.</p>
+        </div>
+
+        <div class="cards-4">
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg>
+            </div>
+            <h3>Bundled Offline Seed</h3>
+            <p>All 14 facility records ship locally inside SwiftData so search, filters, and phone numbers work immediately with no signal.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 3v14"/><path d="M8 21h8"/></svg>
+            </div>
+            <h3>iPhone &amp; iPad Split View</h3>
+            <p>Switches cleanly between Map/List on iPhone and a side-by-side List + Map split workspace on iPad.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>Zero Personal Records</h3>
+            <p>Stores public facility information only. Location stays strictly in memory; search text is never written to disk.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            </div>
+            <h3>Honest Uncertainty</h3>
+            <p>Unconfirmed hours or walk-in policies are explicitly marked “call to confirm” rather than assumed.</p>
+          </div>
+        </div>
+
+        <div class="crisis-panel">
+          <div class="eyebrow">Built-In 24/7 Crisis Sheet</div>
+          <h3>Always one tap away—even if everything else is offline.</h3>
+          <div class="hotline-grid">
+            <div class="hotline-box">
+              <h4>988 Suicide &amp; Crisis Lifeline</h4>
+              <span class="hotline-num">988</span>
+              <p>Free, confidential 24/7 national crisis support by call or text.</p>
+            </div>
+            <div class="hotline-box">
+              <h4>KernBHRS 24/7 Crisis &amp; Access</h4>
+              <span class="hotline-num">1-800-991-5272</span>
+              <p>Kern County mental health crisis and substance use support line.</p>
+            </div>
+            <div class="hotline-box">
+              <h4>Emergency Services</h4>
+              <span class="hotline-num">911</span>
+              <p>Immediate danger or life-threatening medical emergency.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="sources" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Public Directory Provenance</div>
+          <h2>Grounded in public Kern County provider directories.</h2>
+          <p>Bundled facility records are compiled from official county and provider location pages and verified within 50 meters via Apple MapKit.</p>
+        </div>
+
+        <div class="cards-3">
+          <div class="card">
+            <h3>KernBHRS Directories</h3>
+            <p>Crisis &amp; access contacts, Mary K. Shell locations, and Kern Behavioral Health &amp; Recovery Services directory listings.</p>
+            <a href="https://www.kernbhrs.org/services/crisis-services" target="_blank" rel="noopener noreferrer">KernBHRS Crisis Services &#8599;</a>
+          </div>
+          <div class="card">
+            <h3>Rural &amp; Outpatient Networks</h3>
+            <p>Clarvida and Clinica Sierra Vista behavioral health and substance use clinic locations across urban and rural Kern County.</p>
+            <a href="https://www.clarvida.com/california/locations/" target="_blank" rel="noopener noreferrer">Clarvida California Locations &#8599;</a>
+          </div>
+          <div class="card">
+            <h3>Hospital &amp; Recovery Programs</h3>
+            <p>Bakersfield Behavioral Healthcare Hospital and Bakersfield Recovery Services residential program listings.</p>
+            <a href="https://www.bakersfieldbehavioral.com/" target="_blank" rel="noopener noreferrer">Bakersfield Behavioral &#8599;</a>
+          </div>
+        </div>
+
+        <div class="disclaimer">
+          <strong>Informational directory only:</strong> Kern Care Finder is not a substitute for emergency medical care. Calls require phone service and Apple Maps directions may require an internet connection; facility details and search remain available offline. Confirm current hours, eligibility, and walk-in availability before traveling.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="brand" style="font-size: 0.94rem;">
+        <img class="brand-icon" src="/kerncarefinder/assets/icon-256.png" alt="" width="28" height="28" style="width: 28px; height: 28px; border-radius: 7px;" />
+        <span>Kern Care Finder · Offline Behavioral Health Directory</span>
+      </div>
+      <div class="footer-links">
+        <a href="/bugchaser">Bug Chaser</a>
+        <a href="/billcollector">Bill Collector</a>
+        <a href="/galleriauploader">Galleria Uploader</a>
+        <a href="/">cmgarcia.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var heroShot = document.getElementById("hero-shot");
+      var lightBtn = document.getElementById("hero-light-btn");
+      var darkBtn = document.getElementById("hero-dark-btn");
+
+      function setHeroMode(mode) {
+        var isDark = mode === "dark";
+        heroShot.src = isDark ? "/kerncarefinder/assets/map_dark.png" : "/kerncarefinder/assets/map_light.png";
+        heroShot.alt = isDark ? "Kern Care Finder Dark Mode map view of Kern County care facilities" : "Kern Care Finder Light Mode map view of Kern County care facilities";
+        lightBtn.setAttribute("aria-pressed", String(!isDark));
+        darkBtn.setAttribute("aria-pressed", String(isDark));
+      }
+
+      if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        setHeroMode("dark");
+      }
+      lightBtn.addEventListener("click", function () { setHeroMode("light"); });
+      darkBtn.addEventListener("click", function () { setHeroMode("dark"); });
+
+      var steps = Array.prototype.slice.call(document.querySelectorAll(".tour-step"));
+      var tourShot = document.getElementById("tour-shot");
+      var captionEyebrow = document.getElementById("tour-caption-eyebrow");
+      var captionText = document.getElementById("tour-caption-text");
+
+      function activateStep(btn) {
+        steps.forEach(function (el) { el.setAttribute("aria-selected", String(el === btn)); });
+        var nextSrc = btn.getAttribute("data-src");
+        if (tourShot.getAttribute("src") !== nextSrc) {
+          tourShot.style.opacity = "0.25";
+          window.setTimeout(function () {
+            tourShot.src = nextSrc;
+            tourShot.alt = btn.getAttribute("data-alt") || "";
+            tourShot.style.opacity = "1";
+          }, 110);
+        }
+        captionEyebrow.textContent = btn.getAttribute("data-eyebrow") || "";
+        captionText.textContent = btn.getAttribute("data-caption") || "";
+      }
+
+      steps.forEach(function (btn) { btn.addEventListener("click", function () { activateStep(btn); }); });
+    })();
+  </script>
+</body>
+</html>

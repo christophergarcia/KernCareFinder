@@ -8,13 +8,13 @@
     "address": "2151 College Avenue",
     "city": "Bakersfield",
     "zipCode": "93305",
-    "latitude": 35.3868,
-    "longitude": -118.9701,
+    "latitude": 35.382596,
+    "longitude": -118.968127,
     "phone": "1-800-991-5272",
     "hours": "24/7",
     "acceptsWalkIns": true,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. County crisis/access line shown; ask for this facility.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. County crisis/access line shown; ask for this facility.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "shell-access",
@@ -25,13 +25,13 @@
     "address": "2151 College Avenue",
     "city": "Bakersfield",
     "zipCode": "93305",
-    "latitude": 35.3868,
-    "longitude": -118.9701,
+    "latitude": 35.382596,
+    "longitude": -118.968127,
     "phone": "661-868-8080",
     "hours": "Mon\u2013Fri 8:00 AM \u2013 5:00 PM",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "bbhh",
@@ -44,13 +44,13 @@
     "address": "5201 White Lane",
     "city": "Bakersfield",
     "zipCode": "93309",
-    "latitude": 35.3173,
-    "longitude": -119.0603,
+    "latitude": 35.316755,
+    "longitude": -119.06057,
     "phone": "1-877-755-4907",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "delano",
@@ -62,13 +62,13 @@
     "address": "355 Dover Parkway",
     "city": "Delano",
     "zipCode": "93215",
-    "latitude": 35.758,
-    "longitude": -119.2335,
+    "latitude": 35.754459,
+    "longitude": -119.249977,
     "phone": "661-725-2788",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "ridgecrest",
@@ -81,13 +81,13 @@
     "address": "1400 N. Norma Street, Suites 127\u2013133",
     "city": "Ridgecrest",
     "zipCode": "93555",
-    "latitude": 35.6424,
-    "longitude": -117.6815,
+    "latitude": 35.646713,
+    "longitude": -117.677342,
     "phone": "760-499-7406",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "tehachapi",
@@ -100,13 +100,13 @@
     "address": "432 S. Mill Street",
     "city": "Tehachapi",
     "zipCode": "93561",
-    "latitude": 35.1269,
-    "longitude": -118.4488,
+    "latitude": 35.128142,
+    "longitude": -118.452812,
     "phone": "661-822-4639",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "isabella",
@@ -119,13 +119,13 @@
     "address": "2731 Nugget Avenue",
     "city": "Lake Isabella",
     "zipCode": "93240",
-    "latitude": 35.6114,
-    "longitude": -118.4731,
+    "latitude": 35.626873,
+    "longitude": -118.472877,
     "phone": "760-379-3412",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "taft",
@@ -137,13 +137,13 @@
     "address": "1021 4th Street, Suite B",
     "city": "Taft",
     "zipCode": "93268",
-    "latitude": 35.1458,
-    "longitude": -119.4599,
+    "latitude": 35.149292,
+    "longitude": -119.453946,
     "phone": "661-765-7025",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "mojave",
@@ -156,13 +156,13 @@
     "address": "16940 Highway 14, Suites C\u2013J",
     "city": "Mojave",
     "zipCode": "93501",
-    "latitude": 35.0575,
-    "longitude": -118.173,
+    "latitude": 35.068699,
+    "longitude": -118.174362,
     "phone": "661-824-5020",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "wasco",
@@ -174,13 +174,13 @@
     "address": "930 F Street",
     "city": "Wasco",
     "zipCode": "93280",
-    "latitude": 35.5985,
-    "longitude": -119.3337,
+    "latitude": 35.590989,
+    "longitude": -119.333396,
     "phone": "661-674-3377",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "central",
@@ -191,13 +191,13 @@
     "address": "2821 H Street",
     "city": "Bakersfield",
     "zipCode": "93301",
-    "latitude": 35.3856,
-    "longitude": -119.0214,
+    "latitude": 35.385614,
+    "longitude": -119.021494,
     "phone": "661-546-6365",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "northeast",
@@ -208,13 +208,13 @@
     "address": "3715 Columbus Street",
     "city": "Bakersfield",
     "zipCode": "93306",
-    "latitude": 35.3982,
-    "longitude": -118.9545,
+    "latitude": 35.398921,
+    "longitude": -118.951764,
     "phone": "661-584-2289",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "wasco-youth",
@@ -226,13 +226,13 @@
     "address": "820 6th Street",
     "city": "Wasco",
     "zipCode": "93280",
-    "latitude": 35.5943,
-    "longitude": -119.337,
+    "latitude": 35.595785,
+    "longitude": -119.334247,
     "phone": "661-758-4029",
     "hours": "Call to confirm hours",
     "acceptsWalkIns": false,
-    "notes": "Call to confirm eligibility, available services, and intake arrangements. Coordinates are approximate. Walk-in policy is unconfirmed.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Call to confirm eligibility, available services, and intake arrangements. Walk-in policy is unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   },
   {
     "id": "lincoln",
@@ -244,12 +244,12 @@
     "address": "708 Lincoln Street",
     "city": "Bakersfield",
     "zipCode": "93305",
-    "latitude": 35.3836,
-    "longitude": -118.9967,
+    "latitude": 35.387445,
+    "longitude": -118.988386,
     "phone": "661-325-1817",
     "hours": "Call to confirm intake hours",
     "acceptsWalkIns": false,
-    "notes": "Perinatal residential substance use treatment. Provider intake number shown. Call to confirm eligibility and admission; walk-ins are unconfirmed. Coordinates are approximate.",
-    "lastUpdated": "2026-12-06T00:00:00Z"
+    "notes": "Perinatal residential substance use treatment. Provider intake number shown. Call to confirm eligibility and admission; walk-ins are unconfirmed.",
+    "lastUpdated": "2026-12-08T00:00:00Z"
   }
 ]
