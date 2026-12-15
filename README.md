@@ -60,3 +60,9 @@ The initial directory review on December 6, 2026, drew on these county and provi
 - [KernBHRS crisis services](https://www.kernbhrs.org/services/crisis-services), [family handbook](https://www.kernbhrs.org/home/showpublisheddocument/18387/638670057742970000), and [provider directory](https://www.kernbhrs.org/home/showpublisheddocument/15813/639135862372100000) for crisis contacts, Mary K. Shell, and residential programs.
 - [Clarvida](https://www.clarvida.com/california/locations/) and [Clinica Sierra Vista](https://clinicasierravista.org/locations/) for outpatient and rural clinics.
 - [Bakersfield Behavioral Healthcare Hospital](https://www.bakersfieldbehavioral.com/) and [Bakersfield Recovery Services](https://bakersfieldrecoveryservices.com/) for hospital and residential care.
+
+## License
+
+The [MIT License](LICENSE) permits free use, modification, and distribution, including in commercial products. Keep Christopher Garcia’s copyright notice and the MIT permission notice in all copies or substantial portions of the software.
+
+Third-party data retains its original terms. The [directory sources](#directory-sources) document the facility listings. [Kern County GIS](https://maps.kerncounty.com/arcgis/rest/services/AgComm/bound_service/MapServer/0) supplied the [county boundary](Resources/kern_county.geojson).
