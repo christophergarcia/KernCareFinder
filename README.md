@@ -1,50 +1,62 @@
-# Kern Care Finder
+<h1 align="center">
+  <img src="Website/assets/icon-256.png" width="80" alt=""><br>
+  Kern Care Finder
+</h1>
 
-Native iOS 17+ SwiftUI directory for behavioral health and substance use services in Kern County. No third-party packages, accounts, analytics, or personal health records.
+<p align="center">Find behavioral health and substance use services in Kern County, California. Search the directory on iPhone or iPad, even when you’re offline.</p>
 
-## Open and run
+<p align="center">
+  <a href="https://cmgarcia.com/kerncarefinder/">Product page</a> ·
+  <a href="https://cmgarcia.com/kerncarefinder/#tour">App tour</a> ·
+  <a href="https://cmgarcia.com/">Christopher Garcia</a>
+</p>
 
-Open `KernCareFinder.xcodeproj`, select the shared **KernCareFinder** scheme and an iOS 17+ simulator or device, then Run. For a device, choose your development team under Signing & Capabilities. Use Xcode 15.3+ (Swift 5.10+). The project uses Swift 5 language mode.
+<p align="center">
+  <img src="Website/assets/map_dark.png" width="29%" alt="Kern County map in dark mode with facility pins and the county boundary">
+  &nbsp;
+  <img src="Website/assets/list_light.png" width="29%" alt="Directory list showing cities, service categories, and distances">
+  &nbsp;
+  <img src="Website/assets/detail_light.png" width="29%" alt="Facility details with contact information and actions for calls and directions">
+</p>
+
+## Find a service
+
+The [bundled directory](Resources/kern_facilities_seed.json) contains 14 facility and program records. Search by name, city, or ZIP code, then narrow the results to **Crisis**, **Inpatient**, **Residential**, **Outpatient**, **Substance Use**, or **Youth**.
+
+For example, enter **Delano** and choose **Substance Use** to find the Clinica Sierra Vista listing. Open the result to see the street address and intake number. The map and list use the same filters and can appear side by side on wider screens.
+
+- **Offline access.** Search, filters, facility details, and provider phone numbers work from the first launch. Calls require phone service. Map tiles and Apple Maps directions may require internet access.
+- **Optional location.** The app requests location access on launch to sort by straight-line distance. Otherwise, results sort by city and name. Location stays in memory, and the app saves no search history or personal health records.
+- **Crisis Help.** Open the toolbar’s **Crisis Help** sheet to call a listed service or copy a number if calling is unavailable. The sheet remains accessible if the directory fails to load.
+
+**Call ahead** to confirm hours, eligibility, and walk-in availability. An unconfirmed walk-in policy means the directory has no verified answer. Map pins may differ from the entrance or parking area.
+
+## Run in Xcode
+
+Open `KernCareFinder.xcodeproj`, select **KernCareFinder**, and choose an iPhone or iPad running iOS or iPadOS 17 or later. The project builds with Xcode 27.2 using native Apple frameworks. Choose your development team under **Signing & Capabilities** for a physical device. Press **⌘R** to run or **⌘U** for the [tests](Tests/KernCareFinderTests.swift).
 
 ```sh
 xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
-  -destination 'platform=iOS Simulator,name=iPhone 16' test
+  -destination 'platform=iOS Simulator,name=iPhone 17' test
 ```
 
-Replace the test destination with an installed simulator. If command-line tools are selected, prefix commands with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
+Replace `iPhone 17` with an installed simulator. If your shell points to Command Line Tools, set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for these commands. [Earlier verification notes](VERIFICATION.md) cover the original sandbox and the standalone checks.
 
-## Behavior and organization
+## Maintain the directory
 
-- `App/`: persistent SwiftData container and synchronous, transactional first-launch seeding. Startup failures preserve access to Crisis Help.
-- `Models/`: facility records, validation, category/search filtering, deterministic sorting and straight-line distances.
-- `Services/`: JSON seeding, optional location (requested on launch) and configurable paginated refresh.
-- `Views/`: map/list switch, service chips, details, crisis calls and directory status.
-- `Resources/`: 14 bundled facility/program records and privacy manifest.
-- `Tests/`: XCTest decoding, rural coverage, Kern County polygon checks, address/ZIP and NANP phone/`tel:` URL validation, Crisis Help hotline checks, Apple Maps directions URL checks, filtering, distance, seed upgrade/idempotency and failed-refresh checks.
-- `Scripts/VerifyCore.swift`: native macOS smoke harness for the actual model and data service.
-- `Scripts/VerifyAddresses.swift`: Apple MapKit (`MKLocalSearch`) verification script that validates all bundled addresses resolve to the matching street number, city, ZIP, and within 50 m of their stored coordinates.
+[FacilityDataService](Services/FacilityDataService.swift) loads the bundled JSON into SwiftData. It inserts missing records and updates older ones by stable ID. Keep IDs unchanged when correcting a listing and advance `lastUpdated` for the revised record. This date records when the directory entry changed.
 
-Details/search work without internet immediately. Apple map tiles are not bundled or guaranteed offline. Calls require phone service; Apple Maps directions can require connectivity. Location permission is requested on launch (and can be refreshed from the location button); denied or unavailable location falls back to city/name ordering. Location stays in memory; search terms are never persisted. The store contains public facility data only. UserDefaults stores only sync metadata.
+**Remote refresh is unconfigured.** The app ships with an empty `resourceID` and performs no background refresh. To enable **Refresh Directory**, select a vetted California Health and Human Services resource and match `CKANRecord` to its schema. The current adapter expects flat facility fields, a county, ISO 8601 dates, and numeric coordinates. It validates the paginated results before saving and preserves the cache and last sync date on failure.
 
-## Refresh integration
+- [Facility queries](Models/Facility.swift) handle search, filtering, and distance sorting. [County boundary checks](Models/KernCountyBoundary.swift) use the [bundled polygon](Resources/kern_county.geojson).
+- [VerifyCore](Scripts/VerifyCore.swift) exercises the model and local store on macOS. [VerifyAddresses](Scripts/VerifyAddresses.swift) compares street numbers, cities, ZIP codes, and stored coordinates against MapKit search results with a 50-meter tolerance.
 
-`FacilityDataService.resourceID` is intentionally empty: Refresh Directory explains that remote refresh is unconfigured. Supply a vetted CHHS datastore resource ID and adapt `CKANRecord` to its actual field names before enabling it. The current adapter expects flat normalized `FacilityRecord` fields plus `county`, ISO-8601 dates, and numeric coordinates. It paginates `datastore_search`, filters Kern records, validates the entire batch, and upserts by ID without deleting cached facilities. Failed network/decode/save operations leave cached records and the previous sync date intact. No background refresh occurs.
+## Directory sources
 
-## Seed provenance and limitations
+The initial directory review on December 6, 2026, drew on these county and provider listings. Check with the provider for current services.
 
-Public pages checked December 6, 2026:
-
-- [KernBHRS crisis services](https://www.kernbhrs.org/services/crisis-services): crisis/access contacts and hours.
-- [KernBHRS family handbook](https://www.kernbhrs.org/home/showpublisheddocument/18387/638670057742970000): Mary K. Shell address.
-- [Clarvida locations](https://www.clarvida.com/california/locations/): rural clinics, Bakersfield clinics, addresses and phones.
-- [Clinica Sierra Vista locations](https://clinicasierravista.org/locations/): Delano behavioral health/SUD.
-- [Bakersfield Behavioral](https://www.bakersfieldbehavioral.com/): hospital contact and services.
-- [Bakersfield Recovery Services](https://bakersfieldrecoveryservices.com/) and [KernBHRS directory](https://www.kernbhrs.org/home/showpublisheddocument/15813/639135862372100000): Lincoln Street residential program and address; phone routes to provider intake.
-
-Coordinates are geocoded against Apple MapKit for the listed street addresses and verified within 50 m by `Scripts/VerifyAddresses.swift`, though suite and parking entrances can still vary in multi-unit buildings. Unknown hours and walk-in policies are explicitly marked for confirmation; `acceptsWalkIns == false` means unconfirmed, not a verified refusal. Verify current services, entrances, and licensing before public release. `lastUpdated` reflects this seed review, not provider attestation.
-
-## Verification in this environment
-
-Xcode 27.2 compiled the app, previews and XCTest target for arm64 iOS Simulator with strict concurrency and Swift warnings treated as errors. This sandbox requires the local compiler override `OTHER_SWIFT_FLAGS='-Xfrontend -disable-sandbox'` to allow Apple macro plugins; that override is not saved in the project. Simulator services are inaccessible, so XCTest execution and visual/device QA remain unverified. The native harness separately exercises actual model/service logic; see `VERIFICATION.md` for results.
+- [KernBHRS crisis services](https://www.kernbhrs.org/services/crisis-services), [family handbook](https://www.kernbhrs.org/home/showpublisheddocument/18387/638670057742970000), and [provider directory](https://www.kernbhrs.org/home/showpublisheddocument/15813/639135862372100000) for crisis contacts, Mary K. Shell, and residential programs.
+- [Clarvida](https://www.clarvida.com/california/locations/) and [Clinica Sierra Vista](https://clinicasierravista.org/locations/) for outpatient and rural clinics.
+- [Bakersfield Behavioral Healthcare Hospital](https://www.bakersfieldbehavioral.com/) and [Bakersfield Recovery Services](https://bakersfieldrecoveryservices.com/) for hospital and residential care.
