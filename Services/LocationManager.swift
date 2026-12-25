@@ -8,12 +8,14 @@ import Observation
     private(set) var message = "Location is optional. Results are sorted by city."
     override init() {
         super.init()
+        guard !KernCareFinderApp.offlineTest else { return }
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyKilometer
         status = manager.authorizationStatus
     }
     var authorized: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
     func request() {
+        guard !KernCareFinderApp.offlineTest else { return }
         if status == .notDetermined { manager.requestWhenInUseAuthorization() }
         else if authorized { manager.requestLocation() }
     }

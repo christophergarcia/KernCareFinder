@@ -3,101 +3,213 @@ import SwiftData
 
 struct MainTabView: View {
     @Query private var facilities: [Facility]
-    @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var widthClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var location = LocationManager()
     @State private var search = ""
     @State private var category: ServiceType?
-    @State private var mode = 0
+    @State private var showMap = true
     @State private var selected: Facility?
     @State private var crisis = false
     @State private var info = false
-    var results: [Facility] { FacilityQuery.results(facilities, search: search, category: category, location: location.location) }
-    private var showsBoth: Bool { widthClass == .regular && !typeSize.isAccessibilitySize }
+    @State private var preferDistance = true
+    @State private var showLocationStatus = false
+
+    private var showsBoth: Bool {
+        !KernCareFinderApp.offlineTest && widthClass == .regular && !typeSize.isAccessibilitySize
+    }
 
     var body: some View {
+        let results = FacilityQuery.results(facilities, search: search, category: category,
+                                            location: preferDistance ? location.location : nil)
         NavigationStack {
             VStack(spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        chip("All", value: nil)
-                        ForEach(ServiceType.allCases) { chip($0.title, value: $0) }
-                    }.padding(.horizontal).padding(.vertical, 8)
-                }
-                HStack {
-                    Label {
-                        Text("Offline directory · \(results.count) results")
-                    } icon: {
-                        Image(systemName: "externaldrive.fill").foregroundStyle(KernTheme.accentGreen)
-                    }
-                    Spacer()
-                    if !showsBoth {
-                        Picker("Display", selection: $mode) { Text("Map").tag(0); Text("List").tag(1) }
-                            .pickerStyle(.segmented).frame(maxWidth: 136)
-                    }
-                    Button { location.request() } label: {
-                        Image(systemName: "location.fill").foregroundStyle(KernTheme.interactiveTint)
-                    }
-                    .accessibilityLabel("Use my location to sort by distance")
-                }.font(.caption).foregroundStyle(.secondary).padding(.horizontal).padding(.bottom, 8)
+                ServiceFilter(category: $category)
+                directoryControls(count: results.count)
                 if results.isEmpty {
-                    ContentUnavailableView.search(text: search)
-                } else {
-                    GeometryReader { size in
-                        let list = FacilityListView(facilities: results, location: location.location, selected: $selected)
-                        let map = FacilityMapView(facilities: results, showsUserLocation: location.authorized,
-                                                  selected: $selected, listIsVisible: showsBoth)
-                        if #available(iOS 27.1, *), showsBoth, !size.reservedRegions(kind: .division).isEmpty {
-                            ArrangementView { list } secondary: { map }
-                                .arrangementViewStyle(.split)
-                        } else {
-                            HStack(spacing: 0) {
-                                if showsBoth || mode == 1 {
-                                    list.frame(width: showsBoth ? min(370, size.size.width * 0.43) : size.size.width)
-                                }
-                                if showsBoth { Divider() }
-                                if showsBoth || mode == 0 { map }
-                            }
+                    ContentUnavailableView {
+                        Label("No matching services", systemImage: "magnifyingglass")
+                    } actions: {
+                        Button("Clear search and filters") {
+                            search = ""
+                            category = nil
                         }
                     }
+                } else {
+                    directory(results)
                 }
-                Text(location.message).font(.caption2).foregroundStyle(.secondary).padding(8)
             }
             .navigationTitle("Kern Care Finder")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Name, city, or ZIP")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { info = true } label: { Image(systemName: "info.circle") }.accessibilityLabel("Directory status and refresh")
+                    Button("Directory status and refresh", systemImage: "info.circle") { info = true }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Crisis Help", systemImage: "phone.fill") { crisis = true }
-                        .font(.subheadline.bold()).buttonStyle(.borderedProminent).tint(KernTheme.greenFill)
+                    Button("Crisis Help") { crisis = true }
+                        .font(.subheadline.bold())
+                        .buttonStyle(.borderedProminent)
+                        .foregroundStyle(.white)
+                        .tint(Color(red: 0.16, green: 0.32, blue: 0.08))
                 }
+            }
+            .alert("Location unavailable", isPresented: $showLocationStatus) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(location.message)
             }
             .sheet(item: $selected) { FacilityDetailSheet(facility: $0) }
             .sheet(isPresented: $crisis) { CrisisHelpSheet() }
             .sheet(isPresented: $info) { DirectoryInfoSheet(count: facilities.count) }
             .task { location.request() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active && location.authorized { location.request() } }
-        }.tint(KernTheme.interactiveTint)
-    }
-    private func chip(_ title: String, value: ServiceType?) -> some View {
-        let selected = category == value
-        let symbol = value?.symbolName ?? "square.grid.2x2.fill"
-        return Button { category = value } label: {
-            HStack(spacing: 6) {
-                Image(systemName: symbol)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(selected ? KernTheme.green : KernTheme.accentGreen)
-                Text(title).font(.subheadline.weight(.medium))
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active && location.authorized { location.request() }
             }
-            .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(selected ? KernTheme.navy : KernTheme.chipUnselectedBackground, in: Capsule())
-            .foregroundStyle(selected ? Color.white : Color.primary)
-        }.buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+        }
+        .tint(KernTheme.interactiveTint)
+    }
+
+    private func directoryControls(count: Int) -> some View {
+        let results = count == 1 ? "1 result" : "\(count) results"
+        let byDistance = preferDistance && location.location != nil
+        return HStack(spacing: 16) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    Text(results).fontWeight(.semibold)
+                    Text("· Offline").foregroundStyle(KernTheme.secondaryText)
+                }
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(results).fontWeight(.semibold)
+                    Text("Offline").foregroundStyle(KernTheme.secondaryText)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minHeight: 44)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityLabel("Offline directory · \(results)")
+            Spacer(minLength: 0)
+
+            Menu {
+                Picker("Sort results", selection: Binding(
+                    get: { byDistance },
+                    set: { newValue in
+                        preferDistance = newValue
+                        if newValue {
+                            location.request()
+                            showLocationStatus = KernCareFinderApp.offlineTest ||
+                                location.status == .denied || location.status == .restricted
+                        }
+                    }
+                )) {
+                    Text("By city").tag(false)
+                    Text("By distance").tag(true)
+                }
+                if byDistance { Text(location.message) }
+            } label: {
+                Label(byDistance ? "Distance" : "By city", systemImage: "arrow.up.arrow.down")
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Sort results")
+            .accessibilityValue(byDistance ? "By distance" : "By city")
+
+            if !showsBoth {
+                Button {
+                    showMap.toggle()
+                } label: {
+                    Label(showMap ? "List" : "Map", systemImage: showMap ? "list.bullet" : "map")
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(showMap ? "List" : "Map")
+                .accessibilityHint(showMap ? "Show results in a list" : "Show results on the map")
+            }
+        }
+        .labelStyle(DirectoryControlLabelStyle(compact: typeSize >= .xxLarge))
+        .font(.subheadline)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 4)
+    }
+
+    private func directory(_ results: [Facility]) -> some View {
+        GeometryReader { size in
+            let list = FacilityListView(facilities: results, location: preferDistance ? location.location : nil,
+                                        selected: $selected)
+            let map = FacilityMapView(facilities: results, showsUserLocation: location.authorized,
+                                      selected: $selected, listIsVisible: showsBoth)
+            if #available(iOS 27.1, *), showsBoth, !size.reservedRegions(kind: .division).isEmpty {
+                ArrangementView { map } secondary: { list }
+                    .arrangementViewStyle(.split)
+            } else {
+                HStack(spacing: 0) {
+                    if showsBoth || showMap { map }
+                    if showsBoth { Divider() }
+                    if showsBoth || !showMap {
+                        list.frame(width: showsBoth ? min(400, size.size.width * 0.46) : size.size.width)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct DirectoryControlLabelStyle: LabelStyle {
+    let compact: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 5) {
+            configuration.icon
+            if !compact { configuration.title }
+        }
+    }
+}
+
+private struct ServiceFilter: View {
+    @Binding var category: ServiceType?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 16) {
+                    filter(nil)
+                    ForEach(ServiceType.allCases) { filter($0) }
+                }
+                .padding(.horizontal, 20)
+            }
+            .clipped()
+            .overlay(alignment: .bottom) { Divider() }
+            .sensoryFeedback(.selection, trigger: category)
+            .onChange(of: category) { _, value in
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    proxy.scrollTo(value?.id ?? "all", anchor: .center)
+                }
+            }
+        }
+    }
+
+    private func filter(_ service: ServiceType?) -> some View {
+        let isSelected = service == category
+        return Button {
+            category = service
+        } label: {
+            Text(service?.title ?? "All")
+                .font(.body.weight(isSelected ? .semibold : .medium))
+                .foregroundStyle(isSelected ? KernTheme.interactiveTint : KernTheme.secondaryText)
+                .frame(minWidth: 44, minHeight: 48)
+                .overlay(alignment: .bottom) {
+                    if isSelected {
+                        Capsule().fill(KernTheme.interactiveTint).frame(height: 3)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .id(service?.id ?? "all")
     }
 }
 

@@ -1,6 +1,6 @@
 # Verification
 
-Verified December 6, 2026 with Xcode 27.2, iOS Simulator SDK 27.2, Swift 5 language mode, iOS 17 deployment target.
+Historical notes from December 6, 2026 with Xcode 27.2, iOS Simulator SDK 27.2, Swift 5 language mode, iOS 17 deployment target.
 
 ## Build
 
@@ -28,17 +28,10 @@ The native macOS harness compiled the actual `Facility.swift` and `FacilityDataS
 - Seeding an existing store preserves its record count.
 - Unconfigured refresh throws and preserves cached records.
 
-```sh
-DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcrun swiftc \
-  -swift-version 5 -strict-concurrency=complete -warnings-as-errors \
-  -Xfrontend -disable-sandbox -module-cache-path /tmp/kern-module-cache \
-  Models/Facility.swift Services/FacilityDataService.swift \
-  Scripts/VerifyCore.swift -o /tmp/kern-verify
-/tmp/kern-verify Resources/kern_facilities_seed.json
-```
+The current [standalone command and Simulator replay](README.md#replay-the-tests) include the seeded fuzz suite.
 
 CoreData emitted an environment notification-registration diagnostic; all assertions passed.
 
-## Still requires a simulator/device
+## Original Simulator limitations
 
 XCTest execution and rendered preview inspection could not run because CoreSimulator services are inaccessible in this session. Run the shared scheme's tests in Xcode. Check first launch in airplane mode, VoiceOver, large Dynamic Type, optional/denied/revoked location, repeated map-pin selection, call buttons, directions, and persisted data after restart. No remote CHHS integration test is claimed: resource ID/schema configuration is intentionally pending. Pins are approximate; tests do not prove legal county polygon membership or entrance accuracy.

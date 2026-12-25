@@ -40,6 +40,7 @@ import SwiftData
         try FacilityDataService.seedIfEmpty(context: context, records: records)
         let count = try context.fetchCount(FetchDescriptor<Facility>())
         precondition(count == records.count)
+        precondition(FacilityDataService.resourceID.isEmpty, "Use a stub before testing a configured refresh")
         do {
             try await FacilityDataService.refresh(context: context)
             fatalError("Unconfigured refresh should fail")
@@ -47,5 +48,6 @@ import SwiftData
         let finalCount = try context.fetchCount(FetchDescriptor<Facility>())
         precondition(finalCount == records.count)
         print("PASS: \(records.count) records, search, categories, distance sorting, SwiftData persistence, idempotency, cache preservation")
+        try DirectoryFuzz.run()
     }
 }

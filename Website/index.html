@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kern Care Finder — Offline Behavioral Health Directory for Kern County</title>
-  <meta name="description" content="Kern Care Finder is a free, offline-first iPhone and iPad directory of behavioral health, crisis, inpatient, residential, outpatient, and substance use care across Kern County." />
+  <meta name="description" content="Browse 14 Kern County behavioral health and substance use listings on iPhone or iPad. Search offline, sort by city or distance and find crisis numbers." />
   <link rel="canonical" href="https://cmgarcia.com/kerncarefinder" />
   <link rel="icon" type="image/png" href="/kerncarefinder/assets/icon-256.png" />
   <link rel="apple-touch-icon" href="/kerncarefinder/assets/icon-512.png" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://cmgarcia.com/kerncarefinder" />
   <meta property="og:title" content="Kern Care Finder — Kern County Behavioral Health &amp; Crisis Care Directory" />
-  <meta property="og:description" content="Find local behavioral health, crisis, and substance use services across Kern County offline, free, and private." />
+  <meta property="og:description" content="Search the offline directory by city, ZIP code or name. Compare nearby services and find crisis contacts." />
   <meta property="og:image" content="https://cmgarcia.com/kerncarefinder/assets/icon-512.png" />
   <meta name="theme-color" content="#104E68" />
   <style>
@@ -53,7 +53,7 @@
 
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
-    body { margin: 0; font-family: var(--sans); background: var(--canvas); color: var(--ink); line-height: 1.58; overflow-x: hidden; }
+    body { margin: 0; font-family: var(--sans); background: var(--canvas); color: var(--ink); line-height: 1.58; overflow-wrap: anywhere; }
     a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
     a:hover { color: var(--ink); }
     :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; }
@@ -68,10 +68,10 @@
       backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--line);
     }
-    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
-    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 1rem; letter-spacing: -0.015em; text-decoration: none; white-space: nowrap; }
+    .topbar-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 64px; padding-block: 6px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 700; font-size: 1rem; letter-spacing: -0.015em; text-decoration: none; }
     .brand-icon { width: 32px; height: 32px; border-radius: 8px; display: block; }
-    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; }
+    .nav-links { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; font-size: 0.9rem; }
     .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; transition: color 0.15s ease; }
     .nav-links a:hover { color: var(--ink); }
     .nav-back { display: inline-flex; align-items: center; gap: 6px; padding-left: 18px; border-left: 1px solid var(--line); }
@@ -124,16 +124,16 @@
     }
     #hero-demo.ready { opacity: 1; }
 
-    .preview-controls { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .preview-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
     .theme-toggle { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--paper); gap: 2px; }
     .theme-toggle button {
       appearance: none; border: 0; background: transparent; color: var(--muted);
-      font: 600 0.82rem var(--sans); padding: 6px 14px; border-radius: 999px; cursor: pointer;
+      font: 600 0.82rem var(--sans); padding: 6px 14px; min-height: 44px; border-radius: 999px; cursor: pointer;
     }
     .theme-toggle button[aria-pressed="true"] { background: var(--ink); color: var(--canvas); }
     .playback {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-      min-width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 999px;
+      min-width: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 999px;
       background: var(--paper); color: var(--ink); font: 600 0.84rem var(--sans); cursor: pointer;
     }
     .playback:hover { border-color: var(--accent); }
@@ -177,7 +177,7 @@
     .tour-layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr); gap: 56px; align-items: center; }
     .tour-steps { border-top: 1px solid var(--line); }
     .tour-step {
-      appearance: none; display: grid; grid-template-columns: 32px 1fr; gap: 4px 14px;
+      appearance: none; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px;
       width: 100%; text-align: left; background: transparent; border: 0;
       border-bottom: 1px solid var(--line); border-left: 3px solid transparent;
       padding: 20px 16px 20px 14px; color: var(--ink); cursor: pointer; font: inherit;
@@ -211,7 +211,7 @@
     }
     .source-row h3 { margin: 0; font-size: 1.02rem; }
     .source-row p { margin: 0; font-size: 0.93rem; color: var(--muted); }
-    .source-row a { font-size: 0.9rem; font-weight: 600; white-space: nowrap; }
+    .source-row a { font-size: 0.9rem; font-weight: 600; }
 
     .disclaimer { margin-top: 32px; font-size: 0.88rem; color: var(--muted); max-width: 72ch; }
 
@@ -238,7 +238,7 @@
       .section { padding: 54px 0; }
       .index-grid, .facts-strip, .specs-grid { grid-template-columns: 1fr; }
       .crisis-band { padding: 22px 20px; }
-      .iphone-frame { width: 278px; }
+      .iphone-frame { width: min(100%, 278px); }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
@@ -249,7 +249,7 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="/kerncarefinder">
+      <a class="brand" href="/kerncarefinder/">
         <img class="brand-icon" src="/kerncarefinder/assets/icon-256.png" alt="Kern Care Finder app icon" width="32" height="32" />
         <span>Kern Care Finder</span>
       </a>
@@ -262,7 +262,7 @@
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/></svg>
           <span>cmgarcia.com</span>
         </a>
-        <a class="nav-github" href="https://github.com/christophergarcia/KernCareFinder" target="_blank" rel="noopener noreferrer" aria-label="View Kern Care Finder on GitHub (opens in a new tab)">
+        <a class="nav-github" href="https://github.com/christophergarcia/KernCareFinder" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub, Kern Care Finder (opens in a new tab)">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="currentColor"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
           <span><span class="github-prefix">View on </span>GitHub</span>
         </a>
@@ -274,10 +274,10 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <p class="kicker">Free offline directory for iPhone &amp; iPad</p>
+          <p class="kicker">Open-source directory for iPhone &amp; iPad</p>
           <h1>Find local care across Kern County, even without signal.</h1>
           <p class="hero-lead">
-            Kern Care Finder bundles behavioral health, crisis stabilization, residential, outpatient, and substance use services into a fast, private directory. Filter by care type, sort by approximate distance or look up crisis numbers offline. Calls require phone service.
+            Search for behavioral health and substance use services by name, city or ZIP code. Choose a care category, sort by city or distance, and look up crisis numbers offline. Calls require phone service.
           </p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#tour">Explore the app</a>
@@ -287,10 +287,10 @@
         </div>
 
         <div class="phone-stage">
-          <div class="iphone-frame" aria-label="Kern Care Finder iPhone preview">
+          <div class="iphone-frame" role="group" aria-label="Kern Care Finder iPhone preview">
             <div class="iphone-screen">
               <img id="hero-shot" src="/kerncarefinder/assets/map_light.png" alt="Kern Care Finder map view showing Kern County boundary and behavioral health care markers" />
-              <video id="hero-demo" muted loop playsinline preload="none" aria-label="Switch from map to list, filter inpatient services, open a facility and return to the map."
+              <video id="hero-demo" muted loop playsinline preload="none" aria-label="Switch to List, sort by city, filter for inpatient care, view a hospital and Crisis Help, then return to the map."
                 data-light="/kerncarefinder/assets/demo-light.mp4" data-dark="/kerncarefinder/assets/demo-dark.mp4"></video>
             </div>
           </div>
@@ -328,7 +328,7 @@
         </div>
         <div class="fact">
           <strong>Location stays in memory</strong>
-          <p>Optional distance sorting runs in RAM only. Search text is never logged.</p>
+          <p>Choose distance sorting to use your location, or browse by city. The app saves neither your location nor your searches.</p>
         </div>
       </div>
     </div>
@@ -364,7 +364,7 @@
         <div class="section-head">
           <div class="section-head-copy">
             <h2>Inside the app</h2>
-            <p>Four views built to move from a countywide map to a direct phone call without clutter.</p>
+            <p>Explore the map, compare listings, check a facility’s details or find crisis contacts.</p>
           </div>
           <button id="tour-toggle" type="button" class="playback" aria-controls="tour-shot" hidden>
             <svg width="20" height="20" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true">
@@ -376,41 +376,41 @@
         </div>
 
         <div class="tour-layout">
-          <div class="tour-steps" role="tablist" aria-label="Kern Care Finder screens">
-            <button type="button" class="tour-step" role="tab" aria-selected="true"
+          <div class="tour-steps" role="tablist" aria-orientation="vertical" aria-label="Kern Care Finder screens">
+            <button type="button" class="tour-step" role="tab" id="tour-map" aria-controls="tour-panel" aria-selected="true"
               data-src="/kerncarefinder/assets/map_light.png"
               data-alt="Kern Care Finder map view showing Kern County boundary and care facility markers">
               <span class="tour-step-num">01</span>
               <h3>Countywide map</h3>
-              <p>Matching facilities appear inside the Kern County boundary with distinct crisis markers, category chips, and a quick toggle to list view.</p>
+              <p>Tap a service category to narrow the pins on the map. Red markers indicate crisis services. Tap List to see the same results offline.</p>
             </button>
 
-            <button type="button" class="tour-step" role="tab" aria-selected="false"
+            <button type="button" class="tour-step" role="tab" id="tour-list" aria-controls="tour-panel" aria-selected="false" tabindex="-1"
               data-src="/kerncarefinder/assets/list_light.png"
               data-alt="Kern Care Finder offline directory list sorted by straight-line distance">
               <span class="tour-step-num">02</span>
               <h3>Offline directory list</h3>
-              <p>All 14 listings are available offline. With optional location access, rows sort by straight-line distance without saving where you are.</p>
+              <p>Browse all 14 listings by city. With location access, you can sort by approximate straight-line distance. Clear search and filters together to start over.</p>
             </button>
 
-            <button type="button" class="tour-step" role="tab" aria-selected="false"
+            <button type="button" class="tour-step" role="tab" id="tour-detail" aria-controls="tour-panel" aria-selected="false" tabindex="-1"
               data-src="/kerncarefinder/assets/detail_light.png"
               data-alt="Kern Care Finder Facility details sheet for Bakersfield Behavioral Healthcare Hospital">
               <span class="tour-step-num">03</span>
               <h3>Facility details</h3>
-              <p>Full street address, offered services, one-tap calling, and Apple Maps directions. Unconfirmed hours and walk-in policies are labeled so you know to call ahead.</p>
+              <p>Check the address, services and walk-in policy. Read “Before you go” for intake notes and the record date. Tap the phone number to call or Directions to open Apple Maps.</p>
             </button>
 
-            <button type="button" class="tour-step" role="tab" aria-selected="false"
+            <button type="button" class="tour-step" role="tab" id="tour-crisis" aria-controls="tour-panel" aria-selected="false" tabindex="-1"
               data-src="/kerncarefinder/assets/crisis_light.png"
               data-alt="Kern Care Finder Crisis Help sheet with 988, KernBHRS 24/7 Crisis Line, and 911">
               <span class="tour-step-num">04</span>
               <h3>Crisis help sheet</h3>
-              <p>One tap calls 988, KernBHRS 24/7 Crisis &amp; Access, or 911, with number copy fallback on devices without phone service.</p>
+              <p>Open Crisis Help from the toolbar. Each number appears above the service name and description. If the device can’t open a call, choose Copy Number.</p>
             </button>
           </div>
 
-          <div class="phone-stage">
+          <div class="phone-stage" id="tour-panel" role="tabpanel" aria-labelledby="tour-map" tabindex="0">
             <div class="iphone-frame">
               <div class="iphone-screen">
                 <img id="tour-shot" src="/kerncarefinder/assets/map_light.png" alt="Kern Care Finder map view showing Kern County boundary and care facility markers" />
@@ -426,7 +426,7 @@
         <div class="section-head">
           <div class="section-head-copy">
             <h2>Care categories</h2>
-            <p>Filter both the map and directory list together from the chips along the top bar.</p>
+            <p>Swipe across the top row to see all six categories. Your selection applies to both the map and list.</p>
           </div>
         </div>
 
@@ -454,7 +454,7 @@
           <div class="index-row">
             <h3>Substance Use</h3>
             <p>Integrated substance use disorder assessment, recovery clinics, and co-occurring behavioral health care.</p>
-            <div class="index-note">Combined mental health and SUD access</div>
+            <div class="index-note">Filter by Substance Use to find local programs</div>
           </div>
           <div class="index-row">
             <h3>Youth &amp; Family</h3>
@@ -475,12 +475,12 @@
         </div>
         <div class="specs-grid">
           <div class="spec">
-            <h3>Bundled offline seed</h3>
-            <p>All 14 records ship locally inside SwiftData so search, filters, and phone numbers work with no signal.</p>
+            <h3>Offline from first launch</h3>
+            <p>The app includes all 14 records, so you can search, filter and find phone numbers without a signal.</p>
           </div>
           <div class="spec">
             <h3>iPhone and iPad</h3>
-            <p>Toggles between map and list on iPhone, and opens side by side on iPad.</p>
+            <p>The map opens first. Switch to List on iPhone or see both views side by side when there’s room on iPad.</p>
           </div>
           <div class="spec">
             <h3>Public records only</h3>
@@ -629,6 +629,7 @@
 
       const steps = Array.from(document.querySelectorAll(".tour-step"));
       const tourShot = document.getElementById("tour-shot");
+      const panel = document.getElementById("tour-panel");
       const tourFrame = tourShot.closest(".iphone-frame");
       const tourToggle = document.getElementById("tour-toggle");
       let current = 0;
@@ -646,14 +647,18 @@
         const step = steps[index];
         const direction = index > current ? 1 : -1;
         current = index;
-        steps.forEach(function (btn) { btn.setAttribute("aria-selected", String(btn === step)); });
+        steps.forEach(function (btn) {
+          btn.setAttribute("aria-selected", String(btn === step));
+          btn.tabIndex = btn === step ? 0 : -1;
+        });
+        panel.setAttribute("aria-labelledby", step.id);
         const next = new Image();
         next.onload = function () {
           if (index !== current || tourShot.src === next.src) return;
           const previous = tourShot.cloneNode();
           previous.removeAttribute("id");
           previous.alt = "";
-          tourShot.src = next.src;
+          tourShot.src = step.dataset.src;
           tourShot.alt = step.dataset.alt;
           if (motion.matches || !tourShot.animate) return;
           previous.style.cssText = "position:absolute;inset:0;pointer-events:none";
@@ -669,6 +674,22 @@
       }
 
       steps.forEach(function (btn, index) {
+        btn.addEventListener("focus", function () { setTourPlaying(false); });
+        btn.addEventListener("keydown", function (event) {
+          let next;
+          switch (event.key) {
+            case "Home": next = 0; break;
+            case "End": next = steps.length - 1; break;
+            case "ArrowLeft":
+            case "ArrowUp": next = (index + steps.length - 1) % steps.length; break;
+            case "ArrowRight":
+            case "ArrowDown": next = (index + 1) % steps.length; break;
+            default: return;
+          }
+          event.preventDefault();
+          selectStep(next);
+          steps[next].focus();
+        });
         btn.addEventListener("click", function () {
           setTourPlaying(false);
           selectStep(index);

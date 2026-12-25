@@ -13,17 +13,28 @@ enum ServiceType: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+/// Keep the provider's service order and identify crisis listings even in mixed-service records.
+struct ServiceSummary {
+    let primary: ServiceType?
+    let title: String
+
+    init(_ types: [String]) {
+        primary = types.contains(ServiceType.crisis.rawValue) ? .crisis : types.first.flatMap(ServiceType.init(rawValue:))
+        title = types.map { ServiceType(rawValue: $0)?.title ?? $0 }.joined(separator: " · ")
+    }
+}
+
 enum PhoneNumber {
     static let emergencyShortCodes: Set<String> = ["911", "988"]
 
     static func digits(from raw: String) -> String {
-        raw.filter(\.isNumber)
+        raw.filter { $0.isASCII && $0.isNumber }
     }
 
     static func isValid(_ raw: String, allowShortCodes: Bool = false) -> Bool {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
-              trimmed.allSatisfy({ $0.isNumber || " -().".contains($0) })
+              trimmed.allSatisfy({ ($0.isASCII && $0.isNumber) || " -().".contains($0) })
         else { return false }
 
         let d = digits(from: trimmed)
@@ -84,7 +95,7 @@ struct FacilityRecord: Codable {
               !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               !trimmedAddress.isEmpty,
               !trimmedCity.isEmpty,
-              trimmedZip.count == 5, trimmedZip.allSatisfy(\.isNumber),
+              trimmedZip.count == 5, trimmedZip.allSatisfy({ $0.isASCII && $0.isNumber }),
               PhoneNumber.isValid(phone),
               (34.8...35.81).contains(latitude), (-119.95 ... -117.63).contains(longitude),
               !serviceTypes.isEmpty, serviceTypes.allSatisfy({ ServiceType(rawValue: $0) != nil })

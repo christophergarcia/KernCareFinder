@@ -21,7 +21,7 @@ struct CrisisHelpSheet: View {
         CrisisHotline(
             id: "kernbhrs",
             title: "KernBHRS 24/7 Crisis & Access Line",
-            subtitle: "Mental health crisis and substance use support — combined under BHSA",
+            subtitle: "Mental health crisis and substance use support",
             number: "1-800-991-5272"
         ),
         CrisisHotline(
@@ -33,34 +33,32 @@ struct CrisisHelpSheet: View {
     ]
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @State private var unavailableCallNumber: String?
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Help is a call away")
-                            .font(.largeTitle.bold())
-                        Text("If there is immediate danger or a life-threatening emergency, call 911.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.bottom, 4)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Help is a call away")
+                        .font(.system(.title, design: .rounded, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.bottom, 8)
+                    Text("If there is immediate danger or a life-threatening emergency, call 911.")
+                        .padding(.bottom, 20)
 
                     ForEach(Self.hotlines) { hotline in
-                        callCard(hotline)
+                        Divider()
+                        callRow(hotline)
                     }
 
+                    Divider()
                     Text("Kern Care Finder is an informational directory and is not a substitute for emergency medical care. Calls require phone service; the directory remains available offline.")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 4)
+                        .foregroundStyle(KernTheme.secondaryText)
+                        .padding(.top, 16)
                 }
+                .frame(maxWidth: 540, alignment: .leading)
                 .padding(20)
             }
-            .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle("Crisis Help")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -68,81 +66,65 @@ struct CrisisHelpSheet: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .alert("Calling unavailable on this device", isPresented: Binding(
-                get: { unavailableCallNumber != nil },
-                set: { if !$0 { unavailableCallNumber = nil } }
-            )) {
-                if let number = unavailableCallNumber {
-                    Button("Copy Number") { UIPasteboard.general.string = number }
-                }
-                Button("OK", role: .cancel) {}
-            } message: {
-                if let number = unavailableCallNumber {
-                    Text("Dial \(number) from a phone.")
-                }
-            }
         }
-        .tint(KernTheme.accentGreen)
+        .tint(KernTheme.interactiveTint)
     }
 
-    private func callCard(_ hotline: CrisisHotline) -> some View {
-        Button {
-            guard let url = hotline.callURL else {
-                unavailableCallNumber = hotline.number
-                return
-            }
-            openURL(url) { accepted in
-                if !accepted { unavailableCallNumber = hotline.number }
-            }
-        } label: {
-            HStack(alignment: .center, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(hotline.title)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                        .multilineTextAlignment(.leading)
-                    Text(hotline.subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.leading)
+    private func callRow(_ hotline: CrisisHotline) -> some View {
+        CallButton(name: hotline.title, number: hotline.number, url: hotline.callURL) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Image(systemName: "phone.fill")
+                        .font(.body)
                     Text(hotline.number)
-                        .font(.title3.weight(.bold).monospacedDigit())
-                        .foregroundStyle(KernTheme.accentGreen)
-                        .padding(.top, 4)
+                        .font(.system(.title2, design: .rounded, weight: .bold))
+                        .monospacedDigit()
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "phone.fill")
+                .foregroundStyle(KernTheme.accentGreen)
+                .padding(.bottom, 2)
+                Text(hotline.title)
                     .font(.headline)
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(KernTheme.greenFill, in: Circle())
-                    .accessibilityHidden(true)
+                Text(hotline.subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(KernTheme.secondaryText)
             }
-            .padding(16)
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                Color(uiColor: .secondarySystemGroupedBackground),
-                in: RoundedRectangle(cornerRadius: 16, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(KernTheme.badgeBorder, lineWidth: 1)
-            )
+            .padding(.vertical, 16)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(CrisisCardButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Call \(hotline.title), \(hotline.number)")
+        .buttonStyle(.plain)
         .accessibilityHint(hotline.subtitle)
     }
 }
 
-private struct CrisisCardButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.985 : 1)
-            .opacity(configuration.isPressed ? 0.9 : 1)
-            .animation(.easeOut(duration: 0.14), value: configuration.isPressed)
+struct CallButton<Content: View>: View {
+    let name: String
+    let number: String
+    let url: URL?
+    @ViewBuilder let label: () -> Content
+    @Environment(\.openURL) private var openURL
+    @State private var unavailable = false
+
+    var body: some View {
+        Button {
+            guard let url else {
+                unavailable = true
+                return
+            }
+            openURL(url) { accepted in
+                if !accepted { unavailable = true }
+            }
+        } label: {
+            label()
+        }
+        .accessibilityLabel("Call \(name), \(number)")
+        .alert("Calling unavailable on this device", isPresented: $unavailable) {
+            Button("Copy Number") { UIPasteboard.general.string = number }
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Dial \(number) from a phone.")
+        }
     }
 }
 

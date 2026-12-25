@@ -8,13 +8,11 @@ struct FacilityMapView: View {
     var listIsVisible = false
 
     var body: some View {
-        if let county = KernCountyBoundary.bundled {
+        // The offline harness exercises the same controls and fallback without creating a map tile client.
+        if !KernCareFinderApp.offlineTest, let county = KernCountyBoundary.bundled {
             CountyMap(county: county, facilities: facilities, showsUserLocation: showsUserLocation,
                       selected: $selected)
-                .safeAreaInset(edge: .bottom) {
-                    Text(listIsVisible ? "Tap a pin for details" : "Tap a pin · switch to List for offline access")
-                        .font(.caption).padding(8).background(.regularMaterial, in: Capsule()).padding(8)
-                }
+                .accessibilityHint(listIsVisible ? "Tap a pin for details" : "Tap a pin · switch to List for offline access")
         } else {
             ContentUnavailableView("County map unavailable", systemImage: "map",
                                    description: Text("Use List to browse facilities."))
@@ -41,6 +39,7 @@ private final class CountyMapView: MKMapView {
     init(county: KernCountyBoundary) {
         self.county = county
         super.init(frame: .zero)
+        preferredConfiguration = MKStandardMapConfiguration(emphasisStyle: .muted)
         isRotateEnabled = false
         isPitchEnabled = false
         showsScale = true

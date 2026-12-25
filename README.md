@@ -23,10 +23,10 @@
 
 The [bundled directory](Resources/kern_facilities_seed.json) contains 14 facility and program records. Search by name, city, or ZIP code, then narrow the results to **Crisis**, **Inpatient**, **Residential**, **Outpatient**, **Substance Use**, or **Youth**.
 
-For example, enter **Delano** and choose **Substance Use** to find the Clinica Sierra Vista listing. Open the result to see the street address and intake number. The map and list use the same filters and can appear side by side on wider screens.
+For example, enter **Delano** and choose **Substance Use** to find the Clinica Sierra Vista listing. Open the result to see the street address and intake number. Every launch starts on **Map**, even if the last session ended in **List**. Tap **List** to browse the same filtered results. Wider screens show the map first and the list alongside it.
 
 - **Offline access.** Search, filters, facility details, and provider phone numbers work from the first launch. Calls require phone service. Map tiles and Apple Maps directions may require internet access.
-- **Optional location.** The app requests location access on launch to sort by straight-line distance. Otherwise, results sort by city and name. Location stays in memory, and the app saves no search history or personal health records.
+- **Optional location.** The app requests location access on launch to sort by straight-line distance. Otherwise, results sort by city and name. Use the sort menu above the results to switch between city and distance. Location stays in memory, and the app saves no search history or personal health records.
 - **Crisis Help.** Open the toolbar’s **Crisis Help** sheet to call a listed service or copy a number if calling is unavailable. The sheet remains accessible if the directory fails to load.
 
 **Call ahead** to confirm hours, eligibility, and walk-in availability. An unconfirmed walk-in policy means the directory has no verified answer. Map pins may differ from the entrance or parking area.
@@ -43,6 +43,44 @@ xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
 ```
 
 Replace `iPhone 17` with an installed simulator. If your shell points to Command Line Tools, set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for these commands. [Earlier verification notes](VERIFICATION.md) cover the original sandbox and the standalone checks.
+
+## Replay the tests
+
+### Full review
+
+Run [`Scripts/verify.sh`](Scripts/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the prebuild tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
+
+The review starts on Map, switches to List for the 120-row scroll test, and verifies that relaunch restores Map. It audits both views, Facility details and Crisis Help, checks enlarged list text, and requires at least 4.5 to 1 rendered contrast on Crisis Help and the Inpatient filter. It also checks that call and directions buttons have a 44-point minimum target without activating them. The offline map uses the unavailable-map fallback. Verify live pins separately in the normal app.
+
+The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. The check also requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 80 MB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
+
+### App and product page together
+
+For a full release review, install Google Chrome and follow the Python environment instructions in [check_web.py](Scripts/check_web.py). With that environment active and a single iPhone Simulator booted, run
+
+```sh
+Scripts/verify.sh && python Scripts/check_web.py --seed 20261224
+```
+
+The browser check serves the product page locally and exercises the light and dark previews, the tour, keyboard focus, reduced motion, text enlargement and accessibility on phone and desktop layouts. It checks telephone links without placing calls. Local budgets are 2.5 seconds to usable controls, 32 MiB of sampled JavaScript heap and 500 ms to respond to each fast scroll. After publishing, run the browser command with `--live` to verify the public page.
+
+### Individual checks
+
+The first app build phase runs [check-core.sh](Scripts/check-core.sh) on the Mac on every build. A failure stops the build. It compiles the production model and data service with the regular smoke checks, then runs 40,000 generated phone cases, 40,000 record validations with randomized service label combinations, 20,000 search, filter and distance steps, and 64 in-memory SwiftData update and recovery steps. To replay independently or vary the seed, run
+
+```sh
+KERN_FUZZ_SEED=20261224 Scripts/check-core.sh
+```
+
+The shared scheme also runs the hosted tests and [offline UI tests](Tests/KernCareFinderUITests.swift). The tests use 120 synthetic rows in memory. They check sorting without location, filtering across the list and unavailable map, search recovery, sheet navigation, and relaunch. The randomized run uses seed `20261224` and measures fast scrolling. These tests skip location services, map tiles, calls and external directions.
+
+To inspect the bundled listings in Simulator without location requests, map tiles, or changes to the saved directory, launch with the `-previewBundledDirectory` argument. To repeat the optimized Simulator run on the same device, set `UDID` to its identifier and use
+
+```sh
+xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
+  -configuration Release ENABLE_TESTABILITY=YES -parallel-testing-enabled NO \
+  -destination "platform=iOS Simulator,id=$UDID" test
+```
 
 ## Maintain the directory
 

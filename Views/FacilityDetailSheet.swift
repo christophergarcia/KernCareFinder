@@ -1,71 +1,84 @@
 import SwiftUI
-import MapKit
-import UIKit
 
 struct FacilityDetailSheet: View {
     let facility: Facility
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    @State private var unavailableCallNumber: String?
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text(facility.name).font(.largeTitle.bold())
-                    ServiceBadges(types: facility.serviceTypes)
-                    Label {
-                        Text("\(facility.address)\n\(facility.city), CA \(facility.zipCode)").textSelection(.enabled)
-                    } icon: {
-                        Image(systemName: "mappin.and.ellipse").foregroundStyle(KernTheme.accentGreen)
+                VStack(alignment: .leading, spacing: 20) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ServiceLine(summary: ServiceSummary(facility.serviceTypes))
+                        Text(facility.name)
+                            .font(.system(.title, design: .rounded, weight: .bold))
+                            .accessibilityAddTraits(.isHeader)
+                        Text("\(facility.address)\n\(facility.city), CA \(facility.zipCode)")
+                            .foregroundStyle(KernTheme.secondaryText)
+                            .textSelection(.enabled)
                     }
-                    Label {
-                        Text(facility.hours)
-                    } icon: {
-                        Image(systemName: "clock").foregroundStyle(KernTheme.accentGreen)
+
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { actions }
+                        VStack(spacing: 10) { actions }
                     }
-                    Label {
-                        Text(facility.acceptsWalkIns ? "Walk-ins accepted · call to confirm" : "Walk-in availability unconfirmed · call first")
-                    } icon: {
-                        Image(systemName: "figure.walk").foregroundStyle(KernTheme.accentGreen)
+                    .font(.subheadline.weight(.semibold))
+                    .buttonBorderShape(.roundedRectangle(radius: 14))
+
+                    Divider()
+                    VStack(alignment: .leading, spacing: 16) {
+                        Label {
+                            Text(facility.hours)
+                        } icon: {
+                            Image(systemName: "clock").foregroundStyle(KernTheme.accentGreen)
+                        }
+                        Label {
+                            Text(facility.acceptsWalkIns ? "Walk-ins accepted · call to confirm" : "Walk-in availability unconfirmed · call first")
+                        } icon: {
+                            Image(systemName: "figure.walk").foregroundStyle(KernTheme.accentGreen)
+                        }
                     }
-                    VStack(spacing: 12) {
-                        Button {
-                            guard let url = facility.callURL else {
-                                unavailableCallNumber = facility.phone
-                                return
-                            }
-                            openURL(url) { accepted in
-                                if !accepted { unavailableCallNumber = facility.phone }
-                            }
-                        } label: {
-                            Label("Call \(facility.phone)", systemImage: "phone.fill").frame(maxWidth: .infinity, minHeight: 36)
-                        }.buttonStyle(.borderedProminent).tint(KernTheme.navy)
-                            .accessibilityLabel("Call \(facility.name), \(facility.phone)")
-                        Button {
-                            if let url = facility.directionsURL { openURL(url) }
-                        } label: { Label("Directions", systemImage: "car.fill").frame(maxWidth: .infinity, minHeight: 36) }
-                            .buttonStyle(.bordered).tint(KernTheme.accentGreen)
-                    }
-                    Text(facility.notes)
-                    Text("Record updated \(facility.lastUpdated.formatted(date: .abbreviated, time: .omitted)). Confirm suite or building entrance before travel.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }.padding(24)
-            }.navigationTitle("Facility details").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-                .alert("Calling unavailable on this device", isPresented: Binding(
-                    get: { unavailableCallNumber != nil },
-                    set: { if !$0 { unavailableCallNumber = nil } }
-                )) {
-                    if let number = unavailableCallNumber {
-                        Button("Copy Number") { UIPasteboard.general.string = number }
-                    }
-                    Button("OK", role: .cancel) {}
-                } message: {
-                    if let number = unavailableCallNumber {
-                        Text("Dial \(number) from a phone.")
+                    Divider()
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Before you go").font(.headline).accessibilityAddTraits(.isHeader)
+                        if !facility.notes.isEmpty { Text(facility.notes) }
+                        Text("Record updated \(facility.lastUpdated.formatted(date: .abbreviated, time: .omitted)). Confirm suite or building entrance before travel.")
+                            .font(.footnote)
+                            .foregroundStyle(KernTheme.secondaryText)
+                            .padding(.top, 4)
                     }
                 }
-        }.tint(KernTheme.interactiveTint)
+                .frame(maxWidth: 540, alignment: .leading)
+                .padding(20)
+            }
+            .navigationTitle("Facility details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .tint(KernTheme.interactiveTint)
+    }
+
+    @ViewBuilder private var actions: some View {
+        CallButton(name: facility.name, number: facility.phone, url: facility.callURL) {
+            Label(facility.phone, systemImage: "phone.fill")
+                .frame(maxWidth: .infinity, minHeight: 34)
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(KernTheme.greenFill)
+
+        Button {
+            if let url = facility.directionsURL { openURL(url) }
+        } label: {
+            Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                .frame(maxWidth: .infinity, minHeight: 34)
+        }
+        .buttonStyle(.bordered)
     }
 }
 

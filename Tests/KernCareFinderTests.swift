@@ -50,6 +50,15 @@ import MapKit
         XCTAssertTrue(limits.contains(stopped))
     }
 
+    func testServiceSummaryKeepsEveryServiceAndHighlightsCrisis() {
+        let summary = ServiceSummary(["inpatient", "substanceUse", "crisis", "youth"])
+        XCTAssertEqual(summary.title, "Inpatient · Substance Use · Crisis · Youth")
+        XCTAssertEqual(summary.primary, .crisis)
+        XCTAssertEqual(ServiceSummary(["residential", "youth"]).primary, .residential)
+        XCTAssertEqual(ServiceSummary(["unrecognized"]).title, "unrecognized")
+        XCTAssertNil(ServiceSummary([]).primary)
+    }
+
     func testCategoriesAndSearch() throws {
         let all = try facilities()
         XCTAssertEqual(FacilityQuery.results(all, search: "", category: .crisis, location: nil).map(\.id), ["shell-crisis"])
@@ -202,6 +211,8 @@ import MapKit
             "661-124-5020",
             "911-824-5020",
             "661-411-5020",
+            "999555020٣",
+            "999555020²",
             "661-555-0199"
         ]
         for bad in invalidFacilityPhones {
@@ -221,6 +232,15 @@ import MapKit
         )
         XCTAssertThrowsError(try badPhoneRecord.validate())
     }
+    func testZipRequiresFiveASCIIDigits() throws {
+        let item = FacilityRecord(
+            id: "1", name: "Center", serviceTypes: ["crisis"], address: "1 Test Way", city: "Ash",
+            zipCode: "9331²", latitude: 35, longitude: -119, phone: "2223330000", hours: "",
+            acceptsWalkIns: false, notes: "", lastUpdated: Date(timeIntervalSince1970: 1)
+        )
+        XCTAssertThrowsError(try item.validate())
+    }
+
     func testInvalidSeedIsRejected() throws {
         XCTAssertThrowsError(try FacilityDataService.decode(Data("[]".utf8)))
         let data = try JSONEncoder().encode(records())
