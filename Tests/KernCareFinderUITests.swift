@@ -14,11 +14,27 @@ import XCTest
         return app
     }
 
-    @MainActor
-    func testAccessibility() throws {
-        let app = reviewApp()
+    private func launchOfflineDirectory(largeText: Bool = false) -> XCUIApplication {
+        let app = reviewApp(largeText: largeText)
         app.launch()
         XCTAssertTrue(app.buttons["Sort results"].waitForExistence(timeout: 8))
+        assertDirectoryTitle(app)
+        return app
+    }
+
+    private func assertDirectoryTitle(_ app: XCUIApplication) {
+        XCTAssertTrue(app.navigationBars["Care Finder"].waitForExistence(timeout: 3))
+    }
+
+    private func assertCrisisHelp(_ app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["Help is a call away"].waitForExistence(timeout: 4))
+        let disclaimer = NSPredicate(format: "label BEGINSWITH %@", "Care Finder can’t provide emergency care.")
+        XCTAssertTrue(app.staticTexts.matching(disclaimer).firstMatch.exists)
+    }
+
+    @MainActor
+    func testAccessibility() throws {
+        let app = launchOfflineDirectory()
         XCTAssertTrue(app.buttons["Crisis Help"].isHittable)
         // Audit the control tree. Verify actual scaled geometry in a second launch below.
         try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
@@ -27,6 +43,7 @@ import XCTest
         app.buttons["List"].tap()
         let firstRow = app.buttons["Sample Center 0, Crisis, Ash, 93200"]
         XCTAssertTrue(firstRow.waitForExistence(timeout: 4))
+        assertDirectoryTitle(app)
         try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
         firstRow.tap()
         XCTAssertTrue(app.navigationBars["Facility details"].waitForExistence(timeout: 4))
@@ -35,7 +52,7 @@ import XCTest
         try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .sufficientElementDescription, .trait])
         app.buttons["Done"].tap()
         app.buttons["Crisis Help"].tap()
-        XCTAssertTrue(app.staticTexts["Help is a call away"].waitForExistence(timeout: 4))
+        assertCrisisHelp(app)
         for label in ["Call 988 Suicide & Crisis Lifeline, 988",
                       "Call KernBHRS 24/7 Crisis & Access Line, 1-800-991-5272",
                       "Call Emergency Services, 911"] {
@@ -44,6 +61,7 @@ import XCTest
         try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .sufficientElementDescription, .trait])
         app.buttons["Done"].tap()
         XCTAssertTrue(firstRow.waitForExistence(timeout: 4))
+        assertDirectoryTitle(app)
     }
 
     // Check the controls without activating telephone or directions links.
@@ -88,16 +106,12 @@ import XCTest
 
     @MainActor
     func testAccessibilityLargeText() throws {
-        let normal = reviewApp()
-        normal.launch()
-        XCTAssertTrue(normal.buttons["Sort results"].waitForExistence(timeout: 8))
+        let normal = launchOfflineDirectory()
         normal.buttons["List"].tap()
         let original = normal.buttons["Sample Center 0, Crisis, Ash, 93200"].frame
         normal.terminate()
 
-        let app = reviewApp(largeText: true)
-        app.launch()
-        XCTAssertTrue(app.buttons["Sort results"].waitForExistence(timeout: 8))
+        let app = launchOfflineDirectory(largeText: true)
         XCTAssertTrue(app.buttons["Crisis Help"].isHittable)
         app.buttons["List"].tap()
         let text = app.buttons["Sample Center 0, Crisis, Ash, 93200"]
@@ -117,6 +131,7 @@ import XCTest
         let launch = ProcessInfo.processInfo.systemUptime - start
         print("Launch to content including XCTest overhead: \(launch) s")
         XCTAssertLessThan(launch, 8)
+        assertDirectoryTitle(app)
         app.buttons["List"].tap()
         let list = app.collectionViews.firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 4))
@@ -137,17 +152,8 @@ import XCTest
         XCTAssertTrue(app.buttons["Sort results"].exists)
     }
 
-    private func launchOfflineDirectory() -> XCUIApplication {
-        continueAfterFailure = false
-        let app = XCUIApplication()
-        app.launchArguments = ["-offlineDirectoryTest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        return app
-    }
-
     func testDirectoryControls() {
         let app = launchOfflineDirectory()
-        XCTAssertTrue(app.buttons["Sort results"].waitForExistence(timeout: 5))
         app.buttons["Sort results"].tap()
         app.buttons["By distance"].tap()
         XCTAssertTrue(app.alerts["Location unavailable"].waitForExistence(timeout: 3))
@@ -163,8 +169,13 @@ import XCTest
 
         app.buttons["Directory status and refresh"].tap()
         XCTAssertTrue(app.navigationBars["Directory status"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["120 facilities available offline"].exists)
+        XCTAssertTrue(app.staticTexts["120 listings available offline"].exists)
+        let privacy = NSPredicate(format: "label BEGINSWITH %@", "Searches stay on this device. Care Finder doesn’t save")
+        let privacyText = app.staticTexts.matching(privacy).firstMatch
+        if !privacyText.exists { app.swipeUp() }
+        XCTAssertTrue(privacyText.waitForExistence(timeout: 3))
         app.buttons["Done"].tap()
+        assertDirectoryTitle(app)
 
         let search = app.searchFields.firstMatch
         if !search.exists { app.buttons["Search"].tap() }
@@ -228,7 +239,7 @@ import XCTest
                     XCTAssertTrue(app.staticTexts["Test hours"].exists)
                 } else {
                     app.buttons["Crisis Help"].tap()
-                    XCTAssertTrue(app.staticTexts["Help is a call away"].waitForExistence(timeout: 3))
+                    assertCrisisHelp(app)
                     XCTAssertTrue(app.buttons["Call 988 Suicide & Crisis Lifeline, 988"].exists)
                     XCTAssertTrue(app.buttons["Call KernBHRS 24/7 Crisis & Access Line, 1-800-991-5272"].exists)
                     XCTAssertTrue(app.buttons["Call Emergency Services, 911"].exists)
@@ -241,6 +252,7 @@ import XCTest
         app.launch()
         // The map is the initial view again after terminating on the list.
         XCTAssertTrue(app.buttons["List"].waitForExistence(timeout: 8))
+        assertDirectoryTitle(app)
         XCTAssertTrue(app.staticTexts["County map unavailable"].exists)
         XCTAssertFalse(app.buttons["Map"].exists)
         checkCount(120)

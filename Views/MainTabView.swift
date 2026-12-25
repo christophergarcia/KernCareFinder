@@ -40,7 +40,7 @@ struct MainTabView: View {
                     directory(results)
                 }
             }
-            .navigationTitle("Kern Care Finder")
+            .navigationTitle("Care Finder")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $search, prompt: "Name, city, or ZIP")
             .toolbar {
@@ -223,15 +223,15 @@ struct DirectoryInfoSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Directory on this device") {
+                Section("Kern County directory") {
                     Label {
-                        Text("\(count) facilities available offline")
+                        Text("\(count) listings available offline")
                     } icon: {
                         Image(systemName: "externaldrive.fill").foregroundStyle(KernTheme.accentGreen)
                     }
-                    Text("Loaded from local cache. Search and facility details work without internet. Map imagery and directions may require a connection.")
-                    if lastSync > 0 { Text("Last sync: \(Date(timeIntervalSince1970: lastSync).formatted())") }
-                    else { Text("Last sync: never. Using bundled directory.") }
+                    Text("You can search and read listings offline. Maps and directions may need an internet connection.")
+                    if lastSync > 0 { Text("Last updated \(Date(timeIntervalSince1970: lastSync).formatted())") }
+                    else { Text("The listings that came with the app were reviewed on December 8, 2026.") }
                     Button(refreshing ? "Refreshing…" : "Refresh Directory") {
                         refreshing = true
                         Task { @MainActor in
@@ -246,11 +246,12 @@ struct DirectoryInfoSheet: View {
                     if let message { Text(message).accessibilityLabel(message) }
                 }
                 Section("Privacy") {
-                    Text("No accounts, analytics, or personal health records. Location stays in memory and is used only for distance sorting and the map. Searches are not saved or sent to the directory server.")
-                    Text("Apple Maps and your phone carrier handle directions and calls when you choose those actions.")
+                    Text("Searches stay on this device. Care Finder doesn’t save your searches, location or health information.")
+                    Text("Sharing your location is optional. It lets you see where you are on the map and sort by distance.")
+                    Text("Apple Maps handles directions. Calls go through your phone carrier.")
                 }
-                Section("Before you travel") {
-                    Text("Call to confirm services, hours, eligibility, and walk-in availability. Confirm building or suite entrance before travel. Bundled information reviewed December 8, 2026.")
+                Section("Before you go") {
+                    Text("Call to check hours, services, who can visit and whether you need an appointment. Map pins are approximate, so ask which entrance to use.")
                 }
             }.navigationTitle("Directory status")
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

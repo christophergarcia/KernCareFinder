@@ -51,7 +51,7 @@ struct CrisisHelpSheet: View {
                     }
 
                     Divider()
-                    Text("Kern Care Finder is an informational directory and is not a substitute for emergency medical care. Calls require phone service; the directory remains available offline.")
+                    Text("Care Finder can’t provide emergency care. You can look up these numbers offline. Calls need phone service.")
                         .font(.footnote)
                         .foregroundStyle(KernTheme.secondaryText)
                         .padding(.top, 16)

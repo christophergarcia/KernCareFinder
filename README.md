@@ -1,9 +1,9 @@
 <h1 align="center">
   <img src="Website/assets/icon-256.png" width="80" alt=""><br>
-  Kern Care Finder
+  Care Finder
 </h1>
 
-<p align="center">Find behavioral health and substance use services in Kern County, California. Search the directory on iPhone or iPad, even when you’re offline.</p>
+<p align="center">Find mental health and substance use services in Kern County, California. Look up addresses and phone numbers offline on iPhone or iPad.</p>
 
 <p align="center">
   <a href="https://cmgarcia.com/kerncarefinder/">Product page</a> ·
@@ -14,16 +14,18 @@
 <p align="center">
   <img src="Website/assets/map_dark.png" width="29%" alt="Kern County map in dark mode with facility pins and the county boundary">
   &nbsp;
-  <img src="Website/assets/list_light.png" width="29%" alt="Directory list showing cities, service categories, and distances">
+  <img src="Website/assets/list_light.png" width="29%" alt="Two clinics in the search results for Wasco">
   &nbsp;
-  <img src="Website/assets/detail_light.png" width="29%" alt="Facility details with contact information and actions for calls and directions">
+  <img src="Website/assets/detail_light.png" width="29%" alt="Address, phone number and directions for Clarvida Wasco Children">
 </p>
 
 ## Find a service
 
 The [bundled directory](Resources/kern_facilities_seed.json) contains 14 facility and program records. Search by name, city, or ZIP code, then narrow the results to **Crisis**, **Inpatient**, **Residential**, **Outpatient**, **Substance Use**, or **Youth**.
 
-For example, enter **Delano** and choose **Substance Use** to find the Clinica Sierra Vista listing. Open the result to see the street address and intake number. Every launch starts on **Map**, even if the last session ended in **List**. Tap **List** to browse the same filtered results. Wider screens show the map first and the list alongside it.
+For example, search for **Wasco** to see two clinics. Choose **Youth** to narrow the list to **Clarvida Wasco Children**. Open the listing to find the address and phone number.
+
+Every launch starts on **Map**. Tap **List** to browse the same filtered results. Wider screens show the map and list side by side.
 
 - **Offline access.** Search, filters, facility details, and provider phone numbers work from the first launch. Calls require phone service. Map tiles and Apple Maps directions may require internet access.
 - **Optional location.** The app requests location access on launch to sort by straight-line distance. Otherwise, results sort by city and name. Use the sort menu above the results to switch between city and distance. Location stays in memory, and the app saves no search history or personal health records.
@@ -45,6 +47,10 @@ xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \
 Replace `iPhone 17` with an installed simulator. If your shell points to Command Line Tools, set `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` for these commands. [Earlier verification notes](VERIFICATION.md) cover the original sandbox and the standalone checks.
 
 ## Replay the tests
+
+The hosted tests check the Care Finder display name and location prompt. UI tests cover the title on launch, in the list and after relaunch, plus the privacy and Crisis Help text. The browser checks cover the name in link previews, accessible labels and the page itself, along with the light and dark tour images.
+
+The Xcode scheme and Swift module retain the name `KernCareFinder`. The bundle identifier `org.kerncare.finder` and the `/kerncarefinder/` URL stay the same for existing installations and bookmarks.
 
 ### Builds, pushes and releases
 

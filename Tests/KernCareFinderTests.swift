@@ -6,6 +6,15 @@ import MapKit
 @MainActor final class KernCareFinderTests: XCTestCase {
     private func records() throws -> [FacilityRecord] { try FacilityDataService.loadSeed() }
     private func facilities() throws -> [Facility] { try records().map(Facility.init(record:)) }
+
+    func testCareFinderIdentity() throws {
+        let app = Bundle.main
+        XCTAssertEqual(app.bundleIdentifier, "org.kerncare.finder")
+        XCTAssertEqual(app.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String, "Care Finder")
+        let permission = try XCTUnwrap(app.object(forInfoDictionaryKey: "NSLocationWhenInUseUsageDescription") as? String)
+        XCTAssertTrue(permission.hasPrefix("Care Finder "), permission)
+    }
+
     func testSeedDecodesAndCoversRuralCommunities() throws {
         let records = try records()
         XCTAssertTrue((12...15).contains(records.count))
@@ -63,6 +72,10 @@ import MapKit
         let all = try facilities()
         XCTAssertEqual(FacilityQuery.results(all, search: "", category: .crisis, location: nil).map(\.id), ["shell-crisis"])
         XCTAssertEqual(FacilityQuery.results(all, search: "  DELANO  ", category: .substanceUse, location: nil).map(\.id), ["delano"])
+        // Keep the example in the product tour in sync with the directory.
+        XCTAssertEqual(FacilityQuery.results(all, search: "Wasco", category: nil, location: nil).count, 2)
+        XCTAssertEqual(FacilityQuery.results(all, search: "Wasco", category: .youth, location: nil).map(\.name),
+                       ["Clarvida Wasco Children"])
         XCTAssertEqual(FacilityQuery.results(all, search: "93555", category: nil, location: nil).map(\.id), ["ridgecrest"])
         XCTAssertEqual(FacilityQuery.results(all, search: "Mary K.", category: nil, location: nil).count, 2)
         XCTAssertTrue(FacilityQuery.results(all, search: "Delano", category: .inpatient, location: nil).isEmpty)

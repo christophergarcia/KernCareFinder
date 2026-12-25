@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the Kern Care Finder product page checks with a clean Chrome profile.
+"""Run the Care Finder product page checks with a clean Chrome profile.
 
 In a Python 3.12 virtual environment on a Mac with Google Chrome installed:
     python -m pip install playwright==1.66.1 axe-playwright-python==0.1.10
@@ -17,6 +17,7 @@ Chrome emulation and axe do not replace hardware and screen reader checks.
 
 import argparse
 import random
+import re
 import sys
 from contextlib import contextmanager
 from functools import partial
@@ -69,6 +70,42 @@ def audit(page):
     })
     if report.violations_count:
         raise AssertionError(report.generate_report())
+
+
+def check_copy(page):
+    # The public name changed. Existing bookmarks and repository links still use the original slug.
+    brand = page.locator("header .brand")
+    expect(brand).to_have_accessible_name("Care Finder")
+    expect(brand).to_have_attribute("href", f"/{SLUG}/")
+    expect(page.locator("footer")).to_contain_text("Care Finder · Kern County")
+    expect(page).to_have_title(re.compile(r"^Care Finder — .+Kern County$"))
+    for selector in ('meta[name="application-name"]', 'meta[property="og:site_name"]'):
+        expect(page.locator(selector)).to_have_attribute("content", "Care Finder")
+    canonical = f"https://cmgarcia.com/{SLUG}"
+    expect(page.locator('link[rel="canonical"]')).to_have_attribute("href", canonical)
+    expect(page.locator('meta[property="og:url"]')).to_have_attribute("content", canonical)
+    expect(page.locator('meta[property="og:title"]')).to_have_attribute("content", page.title())
+    expect(page.locator('meta[property="og:image:alt"]')).to_have_attribute("content", "Care Finder app icon")
+    description = page.locator('meta[name="description"]').get_attribute("content")
+    assert description and "Care Finder" in description and "offline" in description
+    expect(page.locator('meta[property="og:description"]')).to_have_attribute("content", description)
+    expect(page.locator(".nav-github")).to_have_accessible_name(re.compile(r"GitHub, Care Finder\b"))
+    expect(page.locator(".hero .iphone-frame")).to_have_accessible_name("Care Finder iPhone preview")
+    expect(page.locator("#hero-demo")).to_have_attribute("aria-label", re.compile("^Care Finder demo"))
+    expect(page.get_by_role("tablist")).to_have_accessible_name("Care Finder screens")
+    # Include text that only appears in a link preview or after a tour step is selected.
+    copy = page.locator("body").inner_text()
+    labels = page.locator("[alt], [data-alt], [aria-label], meta[content]").evaluate_all("""nodes =>
+        nodes.flatMap(node => ['alt', 'data-alt', 'aria-label', 'content'].map(key => node.getAttribute(key) || ''))
+    """)
+    previous_name = re.compile(r"\bkern\s+care\s+finder\b", re.I)
+    for text in [copy, *labels]:
+        assert not previous_name.search(text), "Previous app name in " + text[:150]
+    expect(page.get_by_role("heading", level=1)).to_contain_text("Kern County")
+    expect(page.get_by_role("link", name="How it works")).to_have_attribute("href", "#tour")
+    expect(page.locator("#tour-list")).to_contain_text("Youth")
+    expect(page.locator("#tour-detail")).to_contain_text("Clarvida Wasco Children")
+    expect(page.locator("#privacy")).to_contain_text("location or searches")
 
 
 def check_layout(page, scale):
@@ -154,7 +191,8 @@ def selected(page, tab, theme):
     expect(page.get_by_role("tabpanel")).to_have_attribute("aria-labelledby", tab.get_attribute("id"))
     expect(tab).to_have_js_property("tabIndex", 0)
     shot = page.locator("#tour-shot")
-    filename = tab.get_attribute("data-" + theme) or tab.get_attribute("data-src")
+    filename = tab.get_attribute("data-" + theme)
+    assert filename and filename.endswith(f"_{theme}.png")
     expect(shot).to_have_attribute("src", filename)
     expect(shot).to_have_attribute("alt", tab.get_attribute("data-alt"))
     shot.evaluate("img => img.decode()")
@@ -171,6 +209,8 @@ def exercise(page, rng, theme, phone):
         else:
             button.click()
         expect(button).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#hero-shot")).to_have_attribute("alt", re.compile(r"^Care Finder map\b"))
+        selected(page, page.locator("#tour-map"), mode)
         movie = page.locator("#hero-demo")
         playing(page, movie, f"demo-{mode}.mp4")
         expect(toggle).to_have_accessible_name("Pause demo")
@@ -219,6 +259,8 @@ def stills(page, theme):
     still.evaluate("img => img.decode()")
     assert still.evaluate("img => img.naturalWidth > 0 && img.alt.length > 10")
     assert still.get_attribute("src").endswith(f"_{theme}.png")
+    expect(still).to_have_accessible_name(re.compile(r"^Care Finder map\b"))
+    selected(page, page.locator("#tour-map"), theme)
     expect(page.locator("#demo-toggle")).to_have_accessible_name("Play demo")
     assert page.locator("video").evaluate_all("movies => movies.every(video => video.paused)")
     expect(page.locator("#tour-toggle")).to_have_accessible_name("Play tour")
@@ -242,6 +284,7 @@ def run(browser, url, options, width, height, theme):
     heap = [cdp.send("Runtime.getHeapUsage")["usedSize"]]
     scrolls = scroll_latency(page)
     check_layout(page, "100%")
+    check_copy(page)
     page.keyboard.press("Tab")
     expect(page.locator("a:focus, button:focus")).to_have_count(1)
     anchors(page, rng)
