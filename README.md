@@ -46,33 +46,36 @@ Replace `iPhone 17` with an installed simulator. If your shell points to Command
 
 ## Replay the tests
 
-### Full review
+### Builds, pushes and releases
 
-Run [`Scripts/verify.sh`](Scripts/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the prebuild tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
+[GitHub Actions](.github/workflows/ios.yml) runs the push checks on every push and pull request. A local commit adds no test run.
+
+Each app build starts with `Scripts/check-core.sh --quick`. It compiles the production model and data service on macOS and checks the bundled records, search, sorting and in-memory storage. A failure stops the build.
+
+For pushes and releases, boot one iPhone Simulator or pass its UDID as the final argument to [`Scripts/verify.sh`](Scripts/verify.sh). For browser checks, install Chrome and activate the Python environment described in [check_web.py](Scripts/check_web.py).
+
+| When | Run from the project root |
+| --- | --- |
+| Push | `Scripts/verify.sh --push && python Scripts/check_web.py --push` |
+| Release | `Scripts/verify.sh && python Scripts/check_web.py` |
+
+Both commands run the full seeded host suite, then the optimized Simulator unit, UI and accessibility tests and the local browser checks. Pushes exercise scrolling without enforcing performance limits. Releases add the dedicated native performance test, check its Xcode result bundle and enforce local browser budgets.
 
 The review starts on Map, switches to List for the 120-row scroll test, and verifies that relaunch restores Map. It audits both views, Facility details and Crisis Help, checks enlarged list text, and requires at least 4.5 to 1 rendered contrast on Crisis Help and the Inpatient filter. It also checks that call and directions buttons have a 44-point minimum target without activating them. The offline map uses the unavailable-map fallback. Verify live pins separately in the normal app.
 
 The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. The check also requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 80 MB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
 
-### App and product page together
-
-For a full release review, install Google Chrome and follow the Python environment instructions in [check_web.py](Scripts/check_web.py). With that environment active and a single iPhone Simulator booted, run
-
-```sh
-Scripts/verify.sh && python Scripts/check_web.py --seed 20261224
-```
-
 The browser check serves the product page locally and exercises the light and dark previews, the tour, keyboard focus, reduced motion, text enlargement and accessibility on phone and desktop layouts. It checks telephone links without placing calls. Local budgets are 2.5 seconds to usable controls, 32 MiB of sampled JavaScript heap and 500 ms to respond to each fast scroll. After publishing, run the browser command with `--live` to verify the public page.
 
 ### Individual checks
 
-The first app build phase runs [check-core.sh](Scripts/check-core.sh) on the Mac on every build. A failure stops the build. It compiles the production model and data service with the regular smoke checks, then runs 40,000 generated phone cases, 40,000 record validations with randomized service label combinations, 20,000 search, filter and distance steps, and 64 in-memory SwiftData update and recovery steps. To replay independently or vary the seed, run
+The full [host suite](Scripts/check-core.sh) adds 40,000 generated phone cases, 40,000 record validations with randomized service label combinations, 20,000 search, filter and distance steps, and 64 in-memory SwiftData update and recovery steps. To replay independently or vary the seed, run
 
 ```sh
-KERN_FUZZ_SEED=20261224 Scripts/check-core.sh
+KERN_FUZZ_SEED=20261224 Scripts/check-core.sh --fuzz
 ```
 
-The shared scheme also runs the hosted tests and [offline UI tests](Tests/KernCareFinderUITests.swift). The tests use 120 synthetic rows in memory. They check sorting without location, filtering across the list and unavailable map, search recovery, sheet navigation, and relaunch. The randomized run uses seed `20261224` and measures fast scrolling. These tests skip location services, map tiles, calls and external directions.
+The shared scheme also runs the hosted tests and [offline UI tests](Tests/KernCareFinderUITests.swift). The tests use 120 synthetic rows in memory. They check sorting without location, filtering across the list and unavailable map, search recovery, sheet navigation, and relaunch. The randomized run uses seed `20261224` and exercises fast scrolling. These tests skip location services, map tiles, calls and external directions.
 
 To inspect the bundled listings in Simulator without location requests, map tiles, or changes to the saved directory, launch with the `-previewBundledDirectory` argument. To repeat the optimized Simulator run on the same device, set `UDID` to its identifier and use
 

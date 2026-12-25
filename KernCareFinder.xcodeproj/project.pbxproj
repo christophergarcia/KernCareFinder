@@ -6,11 +6,11 @@ F02200000000000000000001 = {
     buildActionMask = 2147483647;
     files = ();
     inputPaths = ();
-    name = "Check core behavior and fuzz directory";
+    name = "Check core behavior";
     outputPaths = ();
     runOnlyForDeploymentPostprocessing = 0;
     shellPath = /bin/sh;
-    shellScript = "\"$SRCROOT/Scripts/check-core.sh\"";
+    shellScript = "\"$SRCROOT/Scripts/check-core.sh\" --quick";
 };
 F02200000000000000000002 = { isa = PBXFileReference; path = "Tests/KernCareFinderUITests.swift"; sourceTree = "<group>"; lastKnownFileType = sourcecode.swift; };
 F02200000000000000000003 = { isa = PBXBuildFile; fileRef = F02200000000000000000002; };

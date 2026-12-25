@@ -48,6 +48,8 @@ import SwiftData
         let finalCount = try context.fetchCount(FetchDescriptor<Facility>())
         precondition(finalCount == records.count)
         print("PASS: \(records.count) records, search, categories, distance sorting, SwiftData persistence, idempotency, cache preservation")
+        #if KERN_FUZZ
         try DirectoryFuzz.run()
+        #endif
     }
 }

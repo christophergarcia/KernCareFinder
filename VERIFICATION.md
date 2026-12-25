@@ -28,7 +28,7 @@ The native macOS harness compiled the actual `Facility.swift` and `FacilityDataS
 - Seeding an existing store preserves its record count.
 - Unconfigured refresh throws and preserves cached records.
 
-The current [standalone command and Simulator replay](README.md#replay-the-tests) include the seeded fuzz suite.
+The current [push and release checks](README.md#replay-the-tests) add seeded fuzzing to these deterministic build checks.
 
 CoreData emitted an environment notification-registration diagnostic; all assertions passed.
 

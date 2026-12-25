@@ -46,7 +46,7 @@ private struct Generator {
             try checkStore(&rng)
         } catch {
             let stage = iteration == 100_000 ? "query/store" : "case"
-            FileHandle.standardError.write(Data("error: KERN_FUZZ_SEED=\(seed) Scripts/check-core.sh, \(stage) \(iteration): \(error)\n".utf8))
+            FileHandle.standardError.write(Data("error: KERN_FUZZ_SEED=\(seed) Scripts/check-core.sh --fuzz, \(stage) \(iteration): \(error)\n".utf8))
             exit(1)
         }
         print("PASS: \(iteration) randomized cases + 64 SwiftData steps, KERN_FUZZ_SEED=\(seed)")

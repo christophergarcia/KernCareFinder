@@ -197,9 +197,7 @@ import XCTest
         checkCount(120)
         let list = app.collectionViews.firstMatch
         XCTAssertTrue(list.waitForExistence(timeout: 3))
-        let options = XCTMeasureOptions()
-        options.iterationCount = 2
-        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
+        for _ in 0..<3 {
             list.swipeUp(velocity: .fast)
         }
         list.swipeDown(velocity: pick(2) == 0 ? .fast : .default)

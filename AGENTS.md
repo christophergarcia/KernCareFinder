@@ -10,16 +10,20 @@ Open `KernCareFinder.xcodeproj` and select the shared KernCareFinder scheme. Bui
 
 ```sh
 xcodebuild -scheme KernCareFinder -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-xcodebuild -scheme KernCareFinder -destination 'platform=iOS Simulator,name=iPhone 16' test
+Scripts/verify.sh --push
 ```
 
-Use an installed simulator name. Read README.md for command-line developer directory configuration and sandbox limitations.
+Boot one iPhone Simulator or pass its UDID after `--push`. Read README.md for command-line developer directory configuration and sandbox limitations.
 
 ## Coding Style & Naming Conventions
 
 Use four-space indentation, UpperCamelCase types, and lowerCamelCase properties and methods. Match filenames to their primary type. Use native Apple frameworks only. Prefer iOS 17 Map(position:) and Marker APIs. Keep observable UI state on the main actor and explicitly bridge location delegate callbacks. Swift compiler warnings are treated as errors.
 
 ## Testing Guidelines
+
+Every app build runs `Scripts/check-core.sh --quick` on the Mac. Keep this step deterministic and independent of the app build. Use `Scripts/check-core.sh --fuzz` to replay the full seeded checks independently.
+
+For each push, run `Scripts/verify.sh --push` for the full host suite and Simulator unit, UI and accessibility tests, plus `python Scripts/check_web.py --push` for the product page. Keep fast scrolling in both UI checks. For releases, run `Scripts/verify.sh && python Scripts/check_web.py` to enforce the native and browser performance limits as well.
 
 Use XCTest with descriptive `test…` method names. Cover decoding failures, category/search intersections, distance ordering, repeat seeding, and cache preservation. No coverage percentage is mandated. Keep seed identifiers stable when adding fixtures. Coordinate bounds are sanity checks; verify actual facility entrances separately. Compile previews after UI changes and check large text, denied location access, and airplane mode on a simulator or device.
 
