@@ -157,11 +157,12 @@ def anchors(page, rng):
     rng.shuffle(visible)
     for link in visible:
         destination = link.get_attribute("href")
-        # Position only the source link. Let the browser perform the actual
-        # fragment navigation, without a competing smooth scroll from focus().
-        link.evaluate("""a => {
+        # Let Chrome paint the source position before Enter starts a new scroll.
+        # Seed 20261224 visits both #crisis links in succession on desktop.
+        link.evaluate("""async a => {
             a.scrollIntoView({behavior: "instant", block: "center"});
             a.focus({preventScroll: true});
+            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         }""")
         expect(link).to_be_focused()
         page.keyboard.press("Enter")
