@@ -20,8 +20,15 @@ struct FacilityDetailSheet: View {
                     }
 
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) { actions }
-                        VStack(spacing: 10) { actions }
+                        HStack(spacing: 10) {
+                            // The two labels can fit together even when the number needs more than half the row.
+                            callButton.fixedSize(horizontal: true, vertical: false)
+                            directionsButton
+                        }
+                        VStack(spacing: 10) {
+                            callButton
+                            directionsButton
+                        }
                     }
                     .font(.subheadline.weight(.semibold))
                     .buttonBorderShape(.roundedRectangle(radius: 14))
@@ -64,18 +71,23 @@ struct FacilityDetailSheet: View {
         .tint(KernTheme.interactiveTint)
     }
 
-    @ViewBuilder private var actions: some View {
+    private var callButton: some View {
         CallButton(name: facility.name, number: facility.phone, url: facility.callURL) {
             Label(facility.phone, systemImage: "phone.fill")
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
                 .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.borderedProminent)
         .tint(KernTheme.greenFill)
+    }
 
+    private var directionsButton: some View {
         Button {
             if let url = facility.directionsURL { openURL(url) }
         } label: {
             Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond.fill")
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 34)
         }
         .buttonStyle(.bordered)

@@ -55,7 +55,7 @@ private extension KernCareFinderApp {
                 id: "sample-\(index)", name: "Sample Center \(index)",
                 serviceTypes: [ServiceType.allCases[index % ServiceType.allCases.count].rawValue],
                 address: "\(index + 1) Sample Way", city: "Ash", zipCode: "93200",
-                latitude: 35, longitude: -119, phone: "222-333-0000", hours: "Test hours",
+                latitude: 35, longitude: -119, phone: "1-877-555-0199", hours: "Test hours",
                 acceptsWalkIns: index.isMultiple(of: 2), notes: "Synthetic test record",
                 lastUpdated: Date(timeIntervalSince1970: 1)
             )

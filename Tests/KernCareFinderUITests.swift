@@ -47,7 +47,7 @@ import XCTest
         try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
         firstRow.tap()
         XCTAssertTrue(app.navigationBars["Facility details"].waitForExistence(timeout: 4))
-        checkAction(app.buttons["Call Sample Center 0, 222-333-0000"])
+        checkAction(app.buttons["Call Sample Center 0, 1-877-555-0199"])
         checkAction(app.buttons["Directions"])
         try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .sufficientElementDescription, .trait])
         app.buttons["Done"].tap()
@@ -62,6 +62,31 @@ import XCTest
         app.buttons["Done"].tap()
         XCTAssertTrue(firstRow.waitForExistence(timeout: 4))
         assertDirectoryTitle(app)
+    }
+
+    @MainActor
+    func testLongFacilityNumberFits() throws {
+        for enlarged in [false, true] {
+            let app = launchOfflineDirectory(largeText: enlarged)
+            app.buttons["List"].tap()
+            app.buttons["Sample Center 0, Crisis, Ash, 93200"].tap()
+            let call = app.buttons["Call Sample Center 0, 1-877-555-0199"]
+            XCTAssertTrue(call.waitForExistence(timeout: 5))
+            let directions = app.buttons["Directions"]
+            if !call.isHittable { app.swipeUp() }
+            checkAction(call)
+            checkAction(directions)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = enlarged ? "Facility large text" : "Facility number"
+            shot.lifetime = .keepAlways
+            add(shot)
+            XCTAssertFalse(call.frame.intersects(directions.frame))
+            // A wrapped digit makes the phone button taller than the single-line Directions button.
+            XCTAssertLessThanOrEqual(call.frame.height, directions.frame.height + 1)
+            XCTAssertTrue(directions.frame.minX >= call.frame.maxX || directions.frame.minY >= call.frame.maxY)
+            try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
+            app.terminate()
+        }
     }
 
     // Check the controls without activating telephone or directions links.
@@ -234,7 +259,7 @@ import XCTest
                     row.tap()
                     XCTAssertTrue(app.navigationBars["Facility details"].waitForExistence(timeout: 3))
                     XCTAssertTrue(app.staticTexts[name].exists, "Expected \(name)")
-                    XCTAssertTrue(app.buttons["Call \(name), 222-333-0000"].exists)
+                    XCTAssertTrue(app.buttons["Call \(name), 1-877-555-0199"].exists)
                     XCTAssertTrue(app.buttons["Directions"].exists)
                     XCTAssertTrue(app.staticTexts["Test hours"].exists)
                 } else {
