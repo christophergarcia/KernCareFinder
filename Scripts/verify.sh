@@ -1,19 +1,16 @@
 #!/bin/bash
-# Run the independent fuzz suite once before the push or release test build.
+# Use a cached Debug build locally. Push and release checks use a fresh Release build.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
-selection=(-scheme KernCareFinder)
-mode=release
-if [[ ${1:-} == --push ]]; then
-    mode=push
-    selection+=(-skip-testing:KernCareFinderUITests/KernCareFinderUITests/testPerformanceBudgets)
-    shift
-fi
+mode=fast
+case "${1:-}" in
+    --push|--full) mode="${1#--}"; shift ;;
+esac
 if [[ $# -gt 1 || ${1:-} == -* ]]; then
-    echo "Usage: $0 [--push] [Simulator-UDID]" >&2
+    echo "Usage: $0 [--push|--full] [Simulator-UDID]" >&2
     exit 64
 fi
 device=${1:-}
@@ -28,10 +25,22 @@ fi
 Scripts/check-core.sh --fuzz
 results=$(mktemp -d "${TMPDIR:-/tmp}/KernCareFinder-review.XXXXXXXX")
 echo "Test results in $results"
-xcodebuild "${selection[@]}" -configuration Release -destination "platform=iOS Simulator,id=$device" \
-    -parallel-testing-enabled NO -derivedDataPath "${REVIEW_DERIVED_DATA:-$results/Build}" -resultBundlePath "$results/app.xcresult" \
+derived="$results/Build"
+configuration=Release
+selection=(-scheme KernCareFinder)
+if [[ $mode != full ]]; then
+    selection+=(-skip-testing:KernCareFinderUITests/KernCareFinderUITests/testPerformanceBudgets)
+fi
+if [[ $mode == fast ]]; then
+    configuration=Debug
+    derived="$HOME/Library/Caches/app-checks/DerivedData/KernCareFinder"
+    selection+=(-skip-testing:KernCareFinderUITests/KernCareFinderUITests/testAccessibilityLargeText)
+fi
+export TEST_RUNNER_KERN_FUZZ_SEED="${KERN_FUZZ_SEED:-20261224}"
+xcodebuild "${selection[@]}" -configuration "$configuration" -destination "platform=iOS Simulator,id=$device" \
+    -parallel-testing-enabled NO -derivedDataPath "${REVIEW_DERIVED_DATA:-$derived}" -resultBundlePath "$results/app.xcresult" \
     ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES test
-if [[ $mode == push ]]; then exit 0; fi
+if [[ $mode != full ]]; then exit 0; fi
 # Use Xcode's structured measurements. Do not accept missing samples or changed units.
 xcrun xcresulttool get test-results metrics --path "$results/app.xcresult" > "$results/metrics.json"
 python3 - "$results/metrics.json" <<'PY'

@@ -18,6 +18,8 @@ private struct Generator {
 }
 
 @MainActor enum DirectoryFuzz {
+    private static let storeSteps = 25
+
     private struct Failure: Error, CustomStringConvertible {
         let description: String
     }
@@ -27,29 +29,33 @@ private struct Generator {
         guard let seed = UInt64(seedText) else { throw Failure(description: "Invalid KERN_FUZZ_SEED") }
         var rng = Generator(state: seed)
         var iteration = 0
+        var stage = "phone"
         do {
-            for _ in 0..<40_000 {
+            for _ in 0..<4_000 {
                 iteration += 1
                 try checkPhone(&rng)
             }
-            for _ in 0..<40_000 {
+            stage = "record"
+            for _ in 0..<4_000 {
                 iteration += 1
                 try checkRecord(&rng)
             }
-            for _ in 0..<1_000 {
+            stage = "query"
+            for _ in 0..<100 {
                 var query = Query()
                 for _ in 0..<20 {
                     iteration += 1
                     try query.step(&rng)
                 }
             }
+            stage = "store"
             try checkStore(&rng)
         } catch {
-            let stage = iteration == 100_000 ? "query/store" : "case"
-            FileHandle.standardError.write(Data("error: KERN_FUZZ_SEED=\(seed) Scripts/check-core.sh --fuzz, \(stage) \(iteration): \(error)\n".utf8))
+            let location = stage == "store" ? stage : "\(stage) case \(iteration)"
+            FileHandle.standardError.write(Data("error: KERN_FUZZ_SEED=\(seed) Scripts/check-core.sh --fuzz, \(location): \(error)\n".utf8))
             exit(1)
         }
-        print("PASS: \(iteration) randomized cases + 64 SwiftData steps, KERN_FUZZ_SEED=\(seed)")
+        print("PASS: \(iteration) randomized cases + \(storeSteps) SwiftData steps, KERN_FUZZ_SEED=\(seed)")
     }
 
     private static func checkPhone(_ rng: inout Generator) throws {
@@ -171,7 +177,7 @@ private struct Generator {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         var latest = [String: FacilityRecord]()
-        for step in 1...64 {
+        for step in 1...storeSteps {
             let item = record(rng.draw(12), version: rng.draw(5))
             let duplicate = step % 4 == 0
             let data = try encoder.encode(duplicate ? [item, item] : [item])

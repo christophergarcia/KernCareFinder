@@ -48,7 +48,7 @@ Replace `iPhone 17` with an installed simulator. If your shell points to Command
 
 ## Replay the tests
 
-The hosted tests check the Care Finder display name and location prompt. UI tests cover the title on launch, in the list and after relaunch, plus the privacy and Crisis Help text. The browser checks cover the name in link previews, accessible labels and the page itself, along with the light and dark tour images.
+The 18 hosted tests cover the bundled records, service filters, map boundaries, sorting, call and directions URLs, cache recovery, display name and location prompt. The [UI tests](Tests/KernCareFinderUITests.swift) use 120 synthetic listings in memory. They skip live location services, map tiles, calls and external directions.
 
 The Xcode scheme and Swift module retain the name `KernCareFinder`. The bundle identifier `org.kerncare.finder` and the `/kerncarefinder/` URL stay the same for existing installations and bookmarks.
 
@@ -58,32 +58,38 @@ The Xcode scheme and Swift module retain the name `KernCareFinder`. The bundle i
 
 Each app build starts with `Scripts/check-core.sh --quick`. It compiles the production model and data service on macOS and checks the bundled records, search, sorting and in-memory storage. A failure stops the build.
 
-For pushes and releases, boot one iPhone Simulator or pass its UDID as the final argument to [`Scripts/verify.sh`](Scripts/verify.sh). For browser checks, install Chrome and activate the Python environment described in [check_web.py](Scripts/check_web.py).
+Boot one isolated iPhone Simulator or pass its UDID as the final argument to [`Scripts/verify.sh`](Scripts/verify.sh). For browser checks, install Chrome and activate the Python environment described in [check_web.py](Scripts/check_web.py).
 
 | When | Run from the project root |
 | --- | --- |
+| Local smoke test (default) | `Scripts/verify.sh && python Scripts/check_web.py` |
 | Push | `Scripts/verify.sh --push && python Scripts/check_web.py --push` |
-| Release | `Scripts/verify.sh && python Scripts/check_web.py` |
+| Release | `Scripts/verify.sh --full && python Scripts/check_web.py --full` |
 
-Both commands run the full seeded host suite, then the optimized Simulator unit, UI and accessibility tests and the local browser checks. Pushes exercise scrolling without enforcing performance limits. Releases add the dedicated native performance test, check its Xcode result bundle and enforce local browser budgets.
+Each mode runs the seeded host suite once and all 18 hosted tests. The default reuses Debug build products, runs the standard-text offline journey and checks mobile copy, layout and accessibility in Chrome.
 
-The review starts on Map, switches to List for the 120-row scroll test, and verifies that relaunch restores Map. It audits both views, Facility details and Crisis Help, checks enlarged list text, and requires at least 4.5 to 1 rendered contrast on Crisis Help and the Inpatient filter. It also checks that call and directions buttons have a 44-point minimum target without activating them. The offline map uses the unavailable-map fallback. Verify live pins separately in the normal app.
+Push and release checks use a fresh optimized Simulator build, add large text and exercise both browser layouts. **Use `--full` on both commands before release.** This adds `testPerformanceBudgets`, checks the measurements in its Xcode result bundle and enforces the browser limits.
 
-The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. The check also requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 80 MB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
+Each functional UI test launches once and runs one accessibility audit. On Simulator, these two tests disable UIKit animations with `-skipTestAnimations`. The release benchmark runs with normal animations on all 120 rows.
 
-The browser check serves the product page locally and exercises the light and dark previews, the tour, keyboard focus, reduced motion, text enlargement and accessibility on phone and desktop layouts. It checks telephone links without placing calls. Local budgets are 2.5 seconds to usable controls, 32 MiB of sampled JavaScript heap and 500 ms to respond to each fast scroll. After publishing, run the browser command with `--live` to verify the public page.
+- **Offline directory.** Check the unavailable map, fallback to city sorting without location, directory status, privacy text and Crisis Help. Filter on Map, switch to List, audit the controls, scroll down and back, open a facility and recover from an empty search. Crisis Help and the Inpatient filter must have at least 4.5 to 1 rendered contrast.
+- **Accessibility Large Text.** Check that the first row fits at the requested size, then audit Facility details for clipping, descriptions, hit regions and traits. Both text sizes check the full facility number, nonoverlapping actions and 44-point minimum targets without placing calls or opening directions.
+
+The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. After a warm-up, `verify.sh` requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 80,000 kB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
+
+The push and release browser checks serve the product page locally in Chrome. They pair a **390×844 touch phone in light mode** with a **1366×900 desktop in dark mode**. Each pass checks copy and link previews, layout at 100% and 200% text, keyboard navigation, demo playback, theme changes in the demo and tour, reduced-motion stills and telephone links. Each runs one axe WCAG AA audit. Local budgets are 2.5 seconds to usable controls, 32 MiB of sampled JavaScript heap and 500 ms to respond to each fast scroll. Use `--seed 20261224` to replay the default keyboard sequence or `--live` to verify the public page after publishing.
 
 ### Individual checks
 
-The full [host suite](Scripts/check-core.sh) adds 40,000 generated phone cases, 40,000 record validations with randomized service label combinations, 20,000 search, filter and distance steps, and 64 in-memory SwiftData update and recovery steps. To replay independently or vary the seed, run
+The [host suite](Scripts/check-core.sh) adds **10,000 seeded cases** covering 4,000 phone numbers, 4,000 records with randomized service labels and 100 sequences of 20 search, filter and distance steps. Another **25 in-memory SwiftData steps** check updates, duplicate rejection and recovery. To replay independently or vary the seed, run
 
 ```sh
 KERN_FUZZ_SEED=20261224 Scripts/check-core.sh --fuzz
 ```
 
-The shared scheme also runs the hosted tests and [offline UI tests](Tests/KernCareFinderUITests.swift). The tests use 120 synthetic rows in memory. They check sorting without location, filtering across the list and unavailable map, search recovery, sheet navigation, and relaunch. The randomized run uses seed `20261224` and exercises fast scrolling. These tests skip location services, map tiles, calls and external directions.
+The same seed also selects one filter and facility in the offline UI test. `KERN_FUZZ_SEED=20261224 Scripts/verify.sh --push "$UDID"` checks Inpatient. Use `20261225` to replay the Crisis path.
 
-To inspect the bundled listings in Simulator without location requests, map tiles, or changes to the saved directory, launch with the `-previewBundledDirectory` argument. To repeat the optimized Simulator run on the same device, set `UDID` to its identifier and use
+Verify live map pins separately in the normal app. To inspect the bundled listings in Simulator without location requests, map tiles, or changes to the saved directory, launch with the `-previewBundledDirectory` argument. To repeat the optimized Simulator run on the same device, set `UDID` to its identifier and use
 
 ```sh
 xcodebuild -project KernCareFinder.xcodeproj -scheme KernCareFinder \

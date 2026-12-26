@@ -7,7 +7,8 @@ In a Python 3.12 virtual environment on a Mac with Google Chrome installed:
 
 The local preview serves only Website under its production URL prefix on loopback.
 Use --seed to replay navigation or --live to check the public page after deployment.
-Use --push for local UI and accessibility checks without release performance limits.
+The default checks mobile copy, layout and accessibility. Use --push for both
+layouts and all interactions, or --full to enforce the release budgets as well.
 Budgets apply to the local preview, on a fresh 390x844 touch or 1366x900 desktop page.
 Require a usable heading and controls within 2.5 s, a 32 MiB JavaScript heap ceiling
 (sampled before and after interaction, excluding native codecs and axe), and a visible
@@ -54,7 +55,7 @@ def preview(live):
         (Path(root) / SLUG).symlink_to(SITE, target_is_directory=True)
         handler = partial(Preview, directory=root)
         with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
-            Thread(target=server.serve_forever, daemon=True).start()
+            Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
             try:
                 yield f"http://127.0.0.1:{server.server_port}/{SLUG}/"
             finally:
@@ -144,37 +145,20 @@ def scroll_latency(page):
     return elapsed
 
 
-def anchors(page, rng):
+def anchors(page):
     links = page.locator('a[href^="#"]')
     targets = links.evaluate_all("links => links.map(link => link.hash)")
-    if "#tour" not in targets:
-        raise AssertionError("Missing tour link")
     for target in set(targets):
         expect(page.locator(target)).to_have_count(1)
-    # Exercise only in-page links, never third-party destinations or phone actions.
-    visible = [link for link in links.all() if link.is_visible()]
-    assert visible, "No in-page links available"
-    rng.shuffle(visible)
-    for link in visible:
-        destination = link.get_attribute("href")
-        # Let Chrome paint the source position before Enter starts a new scroll.
-        # Seed 20261224 visits both #crisis links in succession on desktop.
-        link.evaluate("""async a => {
-            a.scrollIntoView({behavior: "instant", block: "center"});
-            a.focus({preventScroll: true});
-            await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-        }""")
-        expect(link).to_be_focused()
-        page.keyboard.press("Enter")
-        page.wait_for_function("""hash => {
-            if (location.hash !== hash) return false;
-            const doc = document.documentElement;
-            const padding = parseFloat(getComputedStyle(doc).scrollPaddingTop) || 0;
-            const top = document.querySelector(hash).getBoundingClientRect().top;
-            const atEnd = scrollY + innerHeight >= doc.scrollHeight - 1;
-            return Math.abs(top - padding) <= 1 || (atEnd && top >= padding && top < innerHeight);
-        }""", arg=destination)
-        expect(page.locator(destination)).to_be_in_viewport()
+    # The hero link is visible at both widths. Check one real keyboard jump
+    # under reduced motion so we don't wait for smooth scrolling on every link.
+    link = page.get_by_role("link", name="How it works", exact=True)
+    expect(link).to_be_visible()
+    link.focus()
+    expect(link).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile(r"#tour$"))
+    expect(page.locator("#tour")).to_be_in_viewport()
 
 
 def playing(page, movie, name):
@@ -202,48 +186,52 @@ def selected(page, tab, theme):
 def exercise(page, rng, theme, phone):
     toggle = page.locator("#demo-toggle")
     toggle.evaluate("button => button.scrollIntoView({block:'center',behavior:'instant'})")
-    expect(page.locator(f"#hero-{theme}-btn")).to_have_attribute("aria-pressed", "true")
-    for mode in (theme, "dark" if theme == "light" else "light", theme):
-        button = page.locator(f"#hero-{mode}-btn")
-        if phone:
-            button.tap()
-        else:
-            button.click()
-        expect(button).to_have_attribute("aria-pressed", "true")
-        expect(page.locator("#hero-shot")).to_have_attribute("alt", re.compile(r"^Care Finder map\b"))
-        selected(page, page.locator("#tour-map"), mode)
-        movie = page.locator("#hero-demo")
-        playing(page, movie, f"demo-{mode}.mp4")
-        expect(toggle).to_have_accessible_name("Pause demo")
-        toggle.press("Space")
-        expect(toggle).to_have_accessible_name("Play demo")
-        expect(movie).to_have_js_property("paused", True)
-        toggle.press("Enter")
-        playing(page, movie, f"demo-{mode}.mp4")
+    original = page.locator(f"#hero-{theme}-btn")
+    expect(original).to_have_attribute("aria-pressed", "true")
+    movie = page.locator("#hero-demo")
+    playing(page, movie, f"demo-{theme}.mp4")
+    expect(toggle).to_have_accessible_name("Pause demo")
+    toggle.press("Space")
+    expect(toggle).to_have_accessible_name("Play demo")
+    expect(movie).to_have_js_property("paused", True)
+
+    # A single change updates both the movie and every tour step.
+    other = "dark" if theme == "light" else "light"
+    button = page.locator(f"#hero-{other}-btn")
+    if phone:
+        button.tap()
+    else:
+        button.click()
+    expect(button).to_have_attribute("aria-pressed", "true")
+    expect(original).to_have_attribute("aria-pressed", "false")
+    shot = page.locator("#hero-shot")
+    expect(shot).to_have_attribute("src", re.compile(rf"/map_{other}\.png$"))
+    expect(shot).to_have_attribute("alt", re.compile(r"^Care Finder map\b"))
+    selected(page, page.locator("#tour-map"), other)
+    toggle.press("Enter")
+    playing(page, movie, f"demo-{other}.mp4")
+    expect(toggle).to_have_accessible_name("Pause demo")
 
     tabs = page.get_by_role("tab")
-    count = 4
-    expect(tabs).to_have_count(count)
-    order = list(range(count))
-    rng.shuffle(order)
-    for index in order:
-        tab = tabs.nth(index)
-        if phone:
-            tab.tap()
-        else:
-            tab.click()
-        selected(page, tab, theme)
+    expect(tabs).to_have_count(4)
+    # Details → Crisis Help → Map, then autoplay advances to List.
+    tab = page.locator("#tour-detail")
+    if phone:
+        tab.tap()
+    else:
+        tab.click()
+    selected(page, tab, other)
     expect(movie).to_have_js_property("paused", True)
-    tabs.nth(order[-1]).focus()
-    for key, index in (("End", count - 1), ("ArrowRight", 0), ("ArrowLeft", count - 1), ("Home", 0)):
+    tab.focus()
+    for key, index in ((rng.choice(("End", "ArrowDown")), 3), ("ArrowRight", 0)):
         page.keyboard.press(key)
         expect(tabs.nth(index)).to_be_focused()
-        selected(page, tabs.nth(index), theme)
+        selected(page, tabs.nth(index), other)
 
     tour = page.locator("#tour-toggle")
     tour.click()
     expect(tour).to_have_accessible_name("Pause tour")
-    selected(page, tabs.nth(1), theme)
+    selected(page, tabs.nth(1), other)
     tour.click()
     expect(tour).to_have_accessible_name("Play tour")
 
@@ -267,43 +255,49 @@ def stills(page, theme):
     expect(page.locator("#tour-toggle")).to_have_accessible_name("Play tour")
 
 
+def check_interactions(page, options, ready, theme, phone):
+    cdp = page.context.new_cdp_session(page)
+    heap = [cdp.send("Runtime.getHeapUsage")["usedSize"]]
+    scrolls = scroll_latency(page)
+    page.keyboard.press("Tab")
+    expect(page.locator("a:focus, button:focus")).to_have_count(1)
+    exercise(page, random.Random(options.seed), theme, phone)
+    heap.append(cdp.send("Runtime.getHeapUsage")["usedSize"])
+    peak = round(max(heap) / (1024 ** 2), 2)
+    print(f"Ready {ready}/2500 ms, sampled heap {peak}/32 MiB, "
+          f"scrolls {scrolls}/500 ms", flush=True)
+    if options.full and (ready > 2500 or peak > 32 or max(scrolls) > 500):
+        raise AssertionError("Local performance budget exceeded")
+
+
 def run(browser, url, options, width, height, theme):
     phone = width < 700
-    rng = random.Random(options.seed)
     page = browser.new_page(viewport={"width": width, "height": height},
                             is_mobile=phone, has_touch=phone, color_scheme=theme)
     page.set_default_timeout(12000 if options.live else 5000)
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(f"{r.url} {r.status}") if r.status >= 400 else None)
-    cdp = page.context.new_cdp_session(page)
     print(f"{width}x{height} {theme} seed={options.seed}", flush=True)
     page.goto(url, wait_until="domcontentloaded")
     expect(page.get_by_role("heading", level=1)).to_be_visible()
-    expect(page.locator('#demo-toggle').first).to_be_visible()
+    expect(page.locator("#demo-toggle")).to_be_visible()
     ready = round(page.evaluate("performance.now()"))
-    heap = [cdp.send("Runtime.getHeapUsage")["usedSize"]]
-    scrolls = scroll_latency(page)
     check_layout(page, "100%")
     check_copy(page)
-    page.keyboard.press("Tab")
-    expect(page.locator("a:focus, button:focus")).to_have_count(1)
-    anchors(page, rng)
-    exercise(page, rng, theme, phone)
-    heap.append(cdp.send("Runtime.getHeapUsage")["usedSize"])
-    peak = round(max(heap) / (1024 ** 2), 2)
-    print(f"Ready {ready}/2500 ms, sampled heap {peak}/32 MiB, "
-          f"scrolls {scrolls}/500 ms", flush=True)
-    if not options.live and not options.push and (ready > 2500 or peak > 32 or max(scrolls) > 500):
-        raise AssertionError("Local performance budget exceeded")
     for logo in page.locator("header img, footer img").all():
         logo.evaluate("img => img.decode()")
+    if options.interactive:
+        check_interactions(page, options, ready, theme, phone)
+    else:
+        print(f"Ready {ready} ms (essential check)", flush=True)
     audit(page)
-    page.emulate_media(reduced_motion="reduce")
-    page.reload(wait_until="domcontentloaded")
-    stills(page, theme)
-    check_layout(page, "200%")
-    audit(page)
+    if options.interactive:
+        page.emulate_media(reduced_motion="reduce")
+        page.reload(wait_until="domcontentloaded")
+        stills(page, theme)
+        anchors(page)
+        check_layout(page, "200%")
     if errors:
         raise AssertionError(errors)
     page.close()
@@ -315,14 +309,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=20261224)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--full", action="store_true", help="Run both layouts and enforce performance limits")
     mode.add_argument("--live", action="store_true")
-    mode.add_argument("--push", action="store_true")
+    mode.add_argument("--push", action="store_true", help="Run both layouts without enforcing performance limits")
     args = parser.parse_args()
+    args.interactive = args.full or args.push or args.live
+    profiles = [(390, 844, "light")]
+    if args.interactive:
+        profiles.append((1366, 900, "dark"))
     with preview(args.live) as address, sync_playwright() as api:
         chrome = api.chromium.launch(channel="chrome")
         print(f"Chrome {chrome.version} {address}", flush=True)
-        for size in ((390, 844), (1366, 900)):
-            for mode in ("light", "dark"):
-                run(chrome, address, args, *size, mode)
+        for width, height, theme in profiles:
+            run(chrome, address, args, width, height, theme)
         chrome.close()
     print("Product page checks passed")

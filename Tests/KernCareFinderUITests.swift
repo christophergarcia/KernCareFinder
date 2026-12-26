@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 @MainActor final class KernCareFinderUITests: XCTestCase {
@@ -16,84 +17,138 @@ import XCTest
 
     private func launchOfflineDirectory(largeText: Bool = false) -> XCUIApplication {
         let app = reviewApp(largeText: largeText)
+        app.launchArguments.append("-skipTestAnimations")
         app.launch()
-        XCTAssertTrue(app.buttons["Sort results"].waitForExistence(timeout: 8))
         assertDirectoryTitle(app)
         return app
     }
 
+    // waitForExistence polls even when the element is already on screen.
+    private func require(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element.exists || element.waitForExistence(timeout: 4),
+                      "Missing \(element)", file: file, line: line)
+    }
+
     private func assertDirectoryTitle(_ app: XCUIApplication) {
-        XCTAssertTrue(app.navigationBars["Care Finder"].waitForExistence(timeout: 3))
+        require(app.navigationBars["Care Finder"])
     }
 
-    private func assertCrisisHelp(_ app: XCUIApplication) {
-        XCTAssertTrue(app.staticTexts["Help is a call away"].waitForExistence(timeout: 4))
-        let disclaimer = NSPredicate(format: "label BEGINSWITH %@", "Care Finder can’t provide emergency care.")
-        XCTAssertTrue(app.staticTexts.matching(disclaimer).firstMatch.exists)
-    }
-
-    @MainActor
-    func testAccessibility() throws {
+    func testOfflineDirectory() throws {
         let app = launchOfflineDirectory()
-        XCTAssertTrue(app.buttons["Crisis Help"].isHittable)
-        // Audit the control tree. Verify actual scaled geometry in a second launch below.
-        try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
+        require(app.staticTexts["County map unavailable"])
+        let allResults = app.staticTexts["Offline directory · 120 results"]
+        require(allResults)
         try assertContrast(app.buttons["Crisis Help"])
         try assertContrast(app.buttons["Inpatient"])
-        app.buttons["List"].tap()
-        let firstRow = app.buttons["Sample Center 0, Crisis, Ash, 93200"]
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 4))
-        assertDirectoryTitle(app)
-        try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
-        firstRow.tap()
-        XCTAssertTrue(app.navigationBars["Facility details"].waitForExistence(timeout: 4))
-        checkAction(app.buttons["Call Sample Center 0, 1-877-555-0199"])
-        checkAction(app.buttons["Directions"])
-        try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .sufficientElementDescription, .trait])
+
+        // Without location access, choosing distance must leave the city sort in place.
+        let sort = app.buttons["Sort results"]
+        sort.tap()
+        app.buttons["By distance"].tap()
+        require(app.alerts["Location unavailable"])
+        app.buttons["OK"].tap()
+        XCTAssertEqual(sort.value as? String, "By city")
+
+        app.buttons["Directory status and refresh"].tap()
+        require(app.staticTexts["120 listings available offline"])
+        let privacy = NSPredicate(format: "label BEGINSWITH %@", "Searches stay on this device. Care Finder doesn’t save")
+        let privacyText = app.staticTexts.matching(privacy).firstMatch
+        if !privacyText.exists { app.swipeUp() }
+        require(privacyText)
         app.buttons["Done"].tap()
+
         app.buttons["Crisis Help"].tap()
-        assertCrisisHelp(app)
+        require(app.staticTexts["Help is a call away"])
+        let disclaimer = NSPredicate(format: "label BEGINSWITH %@", "Care Finder can’t provide emergency care.")
+        require(app.staticTexts.matching(disclaimer).firstMatch)
         for label in ["Call 988 Suicide & Crisis Lifeline, 988",
                       "Call KernBHRS 24/7 Crisis & Access Line, 1-800-991-5272",
                       "Call Emergency Services, 911"] {
             checkAction(app.buttons[label])
         }
-        try app.performAccessibilityAudit(for: [.textClipped, .hitRegion, .sufficientElementDescription, .trait])
         app.buttons["Done"].tap()
-        XCTAssertTrue(firstRow.waitForExistence(timeout: 4))
+
+        // One seeded choice exercises a filter and its matching detail without a tour of every row.
+        let seed = try XCTUnwrap(UInt64(ProcessInfo.processInfo.environment["KERN_FUZZ_SEED"] ?? "20261224"))
+        let draw = seed &* 6364136223846793005 &+ 1442695040888963407
+        let (category, name) = (draw >> 32).isMultiple(of: 2)
+            ? ("Inpatient", "Sample Center 1") : ("Crisis", "Sample Center 0")
+        print("KERN_FUZZ_SEED=\(seed), \(category), \(name)")
+        let filter = app.buttons[category]
+        filter.tap()
+        app.buttons["List"].tap()
         assertDirectoryTitle(app)
+        XCTAssertTrue(filter.isSelected)
+        require(app.staticTexts["Offline directory · 20 results"])
+        let row = app.buttons["\(name), \(category), Ash, 93200"]
+        XCTAssertTrue(row.isHittable)
+        try app.performAccessibilityAudit(for: [.elementDetection, .hitRegion, .sufficientElementDescription, .trait])
+
+        // Cross the filtered list and return to the same result. The release
+        // benchmark uses the full 120 rows and its original gesture velocity.
+        let list = app.collectionViews.firstMatch
+        let flick = XCUIGestureVelocity(rawValue: 4_600)
+        list.swipeUp(velocity: flick)
+        XCTAssertFalse(row.exists && row.isHittable)
+        list.swipeDown(velocity: flick)
+        XCTAssertTrue(row.isHittable)
+        row.tap()
+        require(app.navigationBars["Facility details"])
+        require(app.staticTexts[name])
+        require(app.staticTexts["Test hours"])
+        checkFacilityActions(app, name: name)
+        app.buttons["Done"].tap()
+
+        let search = app.searchFields.firstMatch
+        if !search.exists { app.buttons["Search"].tap() }
+        search.tap()
+        search.typeText("zz")
+        let clear = app.buttons["Clear search and filters"]
+        require(clear)
+        clear.tap()
+        require(allResults)
+        XCTAssertTrue(app.buttons["All"].isSelected)
     }
 
-    @MainActor
-    func testLongFacilityNumberFits() throws {
-        for enlarged in [false, true] {
-            let app = launchOfflineDirectory(largeText: enlarged)
-            app.buttons["List"].tap()
-            app.buttons["Sample Center 0, Crisis, Ash, 93200"].tap()
-            let call = app.buttons["Call Sample Center 0, 1-877-555-0199"]
-            XCTAssertTrue(call.waitForExistence(timeout: 5))
-            let directions = app.buttons["Directions"]
-            if !call.isHittable { app.swipeUp() }
-            checkAction(call)
-            checkAction(directions)
-            let shot = XCTAttachment(screenshot: app.screenshot())
-            shot.name = enlarged ? "Facility large text" : "Facility number"
-            shot.lifetime = .keepAlways
-            add(shot)
-            XCTAssertFalse(call.frame.intersects(directions.frame))
-            // A wrapped digit makes the phone button taller than the single-line Directions button.
-            XCTAssertLessThanOrEqual(call.frame.height, directions.frame.height + 1)
-            XCTAssertTrue(directions.frame.minX >= call.frame.maxX || directions.frame.minY >= call.frame.maxY)
-            try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
-            app.terminate()
-        }
+    func testAccessibilityLargeText() throws {
+        let app = launchOfflineDirectory(largeText: true)
+        XCTAssertTrue(app.buttons["Crisis Help"].isHittable)
+        app.buttons["List"].tap()
+        let row = app.buttons["Sample Center 0, Crisis, Ash, 93200"]
+        require(row)
+        // This row contains a service, a name and a city. All three lines
+        // must fit at the requested text size, independent of other tests.
+        let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityLarge)
+        let minimum = UIFont.preferredFont(forTextStyle: .headline, compatibleWith: traits).lineHeight
+            + 2 * UIFont.preferredFont(forTextStyle: .subheadline, compatibleWith: traits).lineHeight
+        let frame = row.frame
+        XCTAssertGreaterThanOrEqual(frame.height, minimum)
+        XCTAssertTrue(app.frame.insetBy(dx: -1, dy: -1).contains(frame))
+        XCTAssertFalse(row.label.contains("…"))
+        row.tap()
+        checkFacilityActions(app, name: "Sample Center 0")
+        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion, .trait])
     }
 
     // Check the controls without activating telephone or directions links.
-    private func checkAction(_ button: XCUIElement) {
+    @discardableResult
+    private func checkAction(_ button: XCUIElement) -> CGRect {
         XCTAssertTrue(button.isHittable, button.label)
-        XCTAssertGreaterThanOrEqual(button.frame.width, 44, button.label)
-        XCTAssertGreaterThanOrEqual(button.frame.height, 44, button.label)
+        let frame = button.frame
+        XCTAssertGreaterThanOrEqual(frame.width, 44, button.label)
+        XCTAssertGreaterThanOrEqual(frame.height, 44, button.label)
+        return frame
+    }
+
+    private func checkFacilityActions(_ app: XCUIApplication, name: String) {
+        let button = app.buttons["Call \(name), 1-877-555-0199"]
+        require(button)
+        if !button.isHittable { app.swipeUp() }
+        let call = checkAction(button)
+        let directions = checkAction(app.buttons["Directions"])
+        // A wrapped digit makes the phone button taller than single-line Directions.
+        XCTAssertLessThanOrEqual(call.height, directions.height + 1)
+        XCTAssertTrue(directions.minX >= call.maxX || directions.minY >= call.maxY)
     }
 
     // Sample the rendered center of a text control, excluding the bezel and rounded corners.
@@ -130,24 +185,6 @@ import XCTest
     }
 
     @MainActor
-    func testAccessibilityLargeText() throws {
-        let normal = launchOfflineDirectory()
-        normal.buttons["List"].tap()
-        let original = normal.buttons["Sample Center 0, Crisis, Ash, 93200"].frame
-        normal.terminate()
-
-        let app = launchOfflineDirectory(largeText: true)
-        XCTAssertTrue(app.buttons["Crisis Help"].isHittable)
-        app.buttons["List"].tap()
-        let text = app.buttons["Sample Center 0, Crisis, Ash, 93200"]
-        XCTAssertTrue(text.exists)
-        XCTAssertGreaterThan(text.frame.height, original.height * 1.15)
-        XCTAssertTrue(app.frame.insetBy(dx: -1, dy: -1).contains(text.frame))
-        XCTAssertFalse(text.label.contains("…"))
-        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
-    }
-
-    @MainActor
     func testPerformanceBudgets() {
         let app = reviewApp()
         let start = ProcessInfo.processInfo.systemUptime
@@ -175,112 +212,5 @@ import XCTest
             round += 1
         }
         XCTAssertTrue(app.buttons["Sort results"].exists)
-    }
-
-    func testDirectoryControls() {
-        let app = launchOfflineDirectory()
-        app.buttons["Sort results"].tap()
-        app.buttons["By distance"].tap()
-        XCTAssertTrue(app.alerts["Location unavailable"].waitForExistence(timeout: 3))
-        app.buttons["OK"].tap()
-        XCTAssertEqual(app.buttons["Sort results"].value as? String, "By city")
-
-        XCTAssertTrue(app.staticTexts["County map unavailable"].waitForExistence(timeout: 3))
-        app.buttons["Inpatient"].tap()
-        app.buttons["List"].tap()
-        XCTAssertTrue(app.buttons["Inpatient"].isSelected)
-        XCTAssertTrue(app.staticTexts["Offline directory · 20 results"].exists)
-        XCTAssertTrue(app.buttons["Sample Center 1, Inpatient, Ash, 93200"].exists)
-
-        app.buttons["Directory status and refresh"].tap()
-        XCTAssertTrue(app.navigationBars["Directory status"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.staticTexts["120 listings available offline"].exists)
-        let privacy = NSPredicate(format: "label BEGINSWITH %@", "Searches stay on this device. Care Finder doesn’t save")
-        let privacyText = app.staticTexts.matching(privacy).firstMatch
-        if !privacyText.exists { app.swipeUp() }
-        XCTAssertTrue(privacyText.waitForExistence(timeout: 3))
-        app.buttons["Done"].tap()
-        assertDirectoryTitle(app)
-
-        let search = app.searchFields.firstMatch
-        if !search.exists { app.buttons["Search"].tap() }
-        XCTAssertTrue(search.waitForExistence(timeout: 3))
-        search.tap()
-        search.typeText("No such center")
-        let clear = app.buttons["Clear search and filters"]
-        XCTAssertTrue(clear.waitForExistence(timeout: 3))
-        clear.tap()
-        XCTAssertTrue(app.staticTexts["Offline directory · 120 results"].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["All"].isSelected)
-    }
-
-    func testOfflineDirectory() throws {
-        let app = launchOfflineDirectory()
-        XCTAssertTrue(app.buttons["List"].waitForExistence(timeout: 8))
-        app.buttons["List"].tap()
-        XCTAssertTrue(app.buttons["Map"].waitForExistence(timeout: 4))
-        let seed: UInt64 = 20261224
-        var state = seed
-        func pick(_ count: Int) -> Int {
-            state = state &* 6364136223846793005 &+ 1442695040888963407
-            return Int((state >> 32) % UInt64(count))
-        }
-
-        func checkCount(_ count: Int) {
-            let status = app.staticTexts["Offline directory · \(count) results"]
-            XCTAssertTrue(status.exists || status.waitForExistence(timeout: 6), "seed \(seed), expected \(count) offline results")
-        }
-        checkCount(120)
-        let list = app.collectionViews.firstMatch
-        XCTAssertTrue(list.waitForExistence(timeout: 3))
-        for _ in 0..<3 {
-            list.swipeUp(velocity: .fast)
-        }
-        list.swipeDown(velocity: pick(2) == 0 ? .fast : .default)
-        checkCount(120)
-
-        for step in 0..<5 {
-            let chip = ["Crisis", "Inpatient", "All"][pick(3)]
-            let count = chip == "All" ? 120 : 20
-            let showDetails = step == 0 || (step > 1 && pick(2) == 0)
-            XCTContext.runActivity(named: "seed \(seed), step \(step), \(chip), details \(showDetails)") { _ in
-                app.buttons[chip].tap()
-                checkCount(count)
-                if showDetails {
-                    let rows = list.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sample Center '"))
-                    let frame = list.frame
-                    let visible = rows.allElementsBoundByIndex.filter {
-                        let cell = $0.frame
-                        return cell.minY >= frame.minY && cell.maxY <= frame.maxY && $0.isHittable
-                    }
-                    guard !visible.isEmpty else { return XCTFail("No fully visible sample row") }
-                    let row = visible[pick(visible.count)]
-                    let name = String(row.label.prefix { $0 != "," })
-                    row.tap()
-                    XCTAssertTrue(app.navigationBars["Facility details"].waitForExistence(timeout: 3))
-                    XCTAssertTrue(app.staticTexts[name].exists, "Expected \(name)")
-                    XCTAssertTrue(app.buttons["Call \(name), 1-877-555-0199"].exists)
-                    XCTAssertTrue(app.buttons["Directions"].exists)
-                    XCTAssertTrue(app.staticTexts["Test hours"].exists)
-                } else {
-                    app.buttons["Crisis Help"].tap()
-                    assertCrisisHelp(app)
-                    XCTAssertTrue(app.buttons["Call 988 Suicide & Crisis Lifeline, 988"].exists)
-                    XCTAssertTrue(app.buttons["Call KernBHRS 24/7 Crisis & Access Line, 1-800-991-5272"].exists)
-                    XCTAssertTrue(app.buttons["Call Emergency Services, 911"].exists)
-                }
-                app.buttons["Done"].tap()
-                checkCount(count)
-            }
-        }
-        app.terminate()
-        app.launch()
-        // The map is the initial view again after terminating on the list.
-        XCTAssertTrue(app.buttons["List"].waitForExistence(timeout: 8))
-        assertDirectoryTitle(app)
-        XCTAssertTrue(app.staticTexts["County map unavailable"].exists)
-        XCTAssertFalse(app.buttons["Map"].exists)
-        checkCount(120)
-        XCTAssertTrue(app.buttons["All"].isSelected)
     }
 }

@@ -13,6 +13,12 @@ import SwiftData
     private let container: ModelContainer?
     private let startupError: String?
     init() {
+        #if targetEnvironment(simulator)
+        // Only the functional UI tests opt in. Performance tests use normal animations.
+        if Self.offlineTest && ProcessInfo.processInfo.arguments.contains("-skipTestAnimations") {
+            UIView.setAnimationsEnabled(false)
+        }
+        #endif
         do {
             let store = try Self.offlineTest
                 ? ModelContainer(for: Facility.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
